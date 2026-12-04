@@ -18,7 +18,7 @@ export const STAGES = {
     mission: 'MISSION 01', missionTitle: '第一關｜HOW\n資料如何被改動',
     brief: '成果展的地方祭典標籤與原始筆記不符，設備室卻沒有明顯入侵痕跡。有人利用展場作業流程改動了資料。',
     task: '完成臺灣節慶與民俗 Bingo，取得原始筆記和展場紀錄，推理資料是如何被改動的。',
-    homeDesc: '標籤被改、筆記被換，資料是如何遭人動手腳的？',
+    homeDesc: '標籤被改、原始筆記卻正確，展示資料是如何遭人動手腳的？',
     clueTitle: '展場線索', folderTitle: '成果展資料夾｜第一關 改動方式',
     clues: [
       { short:'原始筆記', title:'林教授的原始節慶筆記', photo:'原始筆記', quote:'筆記裡的節慶日期與活動配對正確。', source:'教授工作筆記', summary:'原始資料沒有錯' },

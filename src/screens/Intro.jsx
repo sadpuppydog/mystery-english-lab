@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useGame } from '../store.jsx';
 import { GAME_TITLE, GAME_SUB, PROLOGUE, SUSPECTS, STAGES, RULES } from '../data/story.js';
 import { thresholds, baseGameScore, fmt } from '../game.js';
-import { Icon, Photo, Modal } from '../components/ui.jsx';
+import { Icon, Photo, Modal, Confirm } from '../components/ui.jsx';
 
 export function Home() {
   const { s, A } = useGame();
@@ -25,11 +25,9 @@ export function Home() {
         <div className="col gap12" style={{ width: 380 }}>
           {hasSave && !oldSave && <button className="btn btn-gold" onClick={A.resume}><Icon name="play" />{s.results[2] ? '查看最終結算' : '繼續調查'}</button>}
           {oldSave && <div className="pill pill-red">舊版劇情存檔與新題庫不相容；請開始新調查。</div>}
-          <button className={`btn ${hasSave ? 'btn-ghost-light' : 'btn-gold'}`} onClick={() => A.newGame(false)}>
-            <Icon name="play" />{hasSave ? '重新開始（清除進度）' : '開始調查（播放開場動畫）'}
+          <button className={`btn ${hasSave ? 'btn-ghost-light' : 'btn-gold'}`} onClick={() => A.go('modeSelect')}>
+            <Icon name="play" />選擇遊戲模式
           </button>
-          <button className="btn btn-red" onClick={() => A.newGame(true)}><Icon name="star" />電腦 PK・雙盤競速</button>
-          <button className="btn btn-ghost-light" onClick={() => A.go('onlineLobby')}><Icon name="user" />雙人連線・建立或加入房間</button>
         </div>
       </div>
       {[1, 2].map((n) => {
@@ -51,6 +49,46 @@ export function Home() {
       })}
     </div>
   );
+}
+
+export function ModeSelect() {
+  const { s, A } = useGame();
+  const [selected, setSelected] = useState(null);
+  const [confirm, setConfirm] = useState(false);
+  const hasSave = Object.keys(s.stages).length > 0;
+  const modes = [
+    { id: 'solo', tag: '1 人', title: '單人調查', icon: 'search', desc: '依自己的步調完成兩關，蒐集線索並推理成果展資料的真相。', foot: '適合初次遊玩與練習題目' },
+    { id: 'computer', tag: '2 人對戰', title: '雙人・對電腦', icon: 'star', desc: '和調查員 K 各有一張盤面，比誰先整理線索並正確推理。', foot: '不用等待朋友，立即開始 PK' },
+    { id: 'online', tag: '2 人連線', title: '雙人・對真人', icon: 'user', desc: '建立房間或輸入代碼，邀請朋友各自排盤、同步競速。', foot: '需要雙方保持網頁開啟' },
+  ];
+  const start = () => {
+    if (selected === 'online') { A.go('onlineLobby'); return; }
+    if (hasSave) { setConfirm(true); return; }
+    A.newGame(selected === 'computer');
+  };
+  return <div className="screen">
+    <div className="panel" style={{ position: 'absolute', left: 70, top: 62, width: 1140, height: 596, padding: '30px 38px', display: 'flex', flexDirection: 'column' }}>
+      <div className="kicker">GAME MODE・遊戲模式</div>
+      <div className="h1" style={{ margin: '7px 0 6px' }}>這次想怎麼調查？</div>
+      <p style={{ color: 'var(--ink2)', marginBottom: 24 }}>三種模式使用相同的 75 題與兩關故事；雙人模式各自擁有一張 Bingo 盤面。</p>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 16 }}>
+        {modes.map((mode) => <button key={mode.id} type="button" onClick={() => setSelected(mode.id)} aria-pressed={selected === mode.id}
+          className="card" style={{ height: 292, textAlign: 'left', padding: '22px 20px', display: 'flex', flexDirection: 'column', border: selected === mode.id ? '3px solid var(--red)' : '1px solid var(--line)', background: selected === mode.id ? '#fff4e4' : 'var(--card)' }}>
+          <span className={`pill ${selected === mode.id ? 'pill-red' : 'pill-gold'}`} style={{ alignSelf: 'flex-start' }}>{mode.tag}</span>
+          <span style={{ width: 52, height: 52, borderRadius: 12, marginTop: 17, background: 'var(--dark)', color: 'var(--gold2)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Icon name={mode.icon} size={28} /></span>
+          <span className="serif" style={{ fontSize: 23, fontWeight: 900, marginTop: 14 }}>{mode.title}</span>
+          <span style={{ fontSize: 14, lineHeight: 1.65, marginTop: 7, color: 'var(--ink2)' }}>{mode.desc}</span>
+          <span className="small muted" style={{ marginTop: 'auto' }}>{mode.foot}</span>
+        </button>)}
+      </div>
+      <div className="row gap12" style={{ marginTop: 'auto', justifyContent: 'flex-end' }}>
+        <button className="btn btn-line" onClick={() => A.go('home')}>返回首頁</button>
+        <button className="btn btn-red" disabled={!selected} onClick={start}>{selected === 'online' ? '前往雙人房間' : '開始遊戲'}</button>
+      </div>
+    </div>
+    {confirm && <Confirm title="開始新的調查？" text="目前的單人進度會被清除。確定要用選擇的模式重新開始嗎？" okLabel="清除舊進度並開始" danger
+      onOk={() => { setConfirm(false); A.newGame(selected === 'computer'); }} onCancel={() => setConfirm(false)} />}
+  </div>;
 }
 
 export function Prologue() {

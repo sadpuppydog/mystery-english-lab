@@ -3,7 +3,7 @@ import { GameProvider, useGame } from './store.jsx';
 import { Stage, Background } from './components/ui.jsx';
 import { QueueModal } from './components/Panels.jsx';
 import Auth from './screens/Auth.jsx';
-import { Home, Prologue, Rules, Mission, Stage2Intro } from './screens/Intro.jsx';
+import { Home, ModeSelect, Prologue, Rules, Mission, Stage2Intro } from './screens/Intro.jsx';
 import NumberSetup from './screens/NumberSetup.jsx';
 import OnlineLobby from './screens/OnlineLobby.jsx';
 import Board from './screens/Board.jsx';
@@ -15,7 +15,7 @@ import { Reasoning, AfterReason, Reveal, Settle, Direct, RemedialStart, Remedial
 
 const SCREENS = {
   login: Auth, register: Auth, forgot: Auth,
-  home: Home, prologue: Prologue, rules: Rules, mission: Mission, numberSetup: NumberSetup, stage2Intro: Stage2Intro, onlineLobby: OnlineLobby,
+  home: Home, modeSelect: ModeSelect, prologue: Prologue, rules: Rules, mission: Mission, numberSetup: NumberSetup, stage2Intro: Stage2Intro, onlineLobby: OnlineLobby,
   board: Board, cell: CellPlay, cellResult: CellResult, review: Review,
   eventIntro: EventIntro, eventPrep: EventPrep, event: EventPlay, eventResult: EventResult, shop: Shop,
   reasoning: Reasoning, afterReason: AfterReason, reveal: Reveal, settle: Settle, direct: Direct,
