@@ -1,13 +1,8 @@
 import React, { useMemo, useState } from 'react';
 import { useGame } from '../store.jsx';
-import { BOARD_LAYOUT, COLS, TOPICS } from '../data/topics.js';
-import { EVENTS } from '../data/events.js';
+import { BOARD_LAYOUT, COLS } from '../data/topics.js';
 import { STAGES } from '../data/story.js';
 import { ALL_KEYS, cellId, cellKey, isEventId, shuffle } from '../game.js';
-
-function cellName(id) {
-  return isEventId(id) ? EVENTS[id].name : TOPICS[id].zh;
-}
 
 export default function NumberSetup() {
   const { s, st, A } = useGame();
@@ -66,13 +61,13 @@ export default function NumberSetup() {
                 const bad = values[key] !== '' && (number < 1 || number > 25 || duplicates.has(number));
                 return (
                   <label key={key} className={`number-setup-cell ${isEventId(id) ? 'event' : ''} ${bad ? 'invalid' : ''}`}>
-                    <span>{cellName(id)}</span>
+                    <span>{isEventId(id) ? '事件格' : '一般格'}</span>
                     <input
                       inputMode="numeric"
                       value={values[key]}
                       onChange={(e) => setNumber(key, e.target.value)}
                       onFocus={(e) => e.target.select()}
-                      aria-label={`${cellName(id)}的號碼`}
+                      aria-label={`${COLS[c]}${r + 1}${isEventId(id) ? '事件格' : '一般格'}的號碼`}
                     />
                   </label>
                 );

@@ -6,7 +6,7 @@ import { thresholds, unlockedCount, stageClues, fmt, LINES, lineCellNames } from
 import { Icon, Modal, Photo, ItemIcon } from './ui.jsx';
 
 export function TopBar({ onRules, onShop, onBag }) {
-  const { st } = useGame();
+  const { st, A } = useGame();
   return (
     <div className="topbar">
       <div className="brand">
@@ -19,6 +19,7 @@ export function TopBar({ onRules, onShop, onBag }) {
       <button className="chip chip-btn" style={{ marginLeft: 14 }} onClick={onRules}><Icon name="book" size={20} />遊戲規則</button>
       <button className="chip chip-btn" onClick={onShop}><Icon name="cart" size={20} />道具商店</button>
       <button className="chip chip-btn" onClick={onBag}><Icon name="bag" size={20} />背包</button>
+      <button className="chip chip-btn" style={{ width: 64 }} onClick={A.logout}>登出</button>
     </div>
   );
 }
