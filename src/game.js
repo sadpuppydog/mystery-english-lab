@@ -62,7 +62,7 @@ export function lineCellNames(line) {
 export function newStageState(stage, clueCount, prevPick) {
   const pick = {};
   Object.keys(TOPICS).forEach((t) => {
-    pick[t] = prevPick ? 1 - prevPick[t] : Math.round(Math.random());
+    pick[t] = 0;
   });
   const cells = {};
   ALL_KEYS.forEach((k) => { cells[k] = { status: 'open' }; });
@@ -71,7 +71,7 @@ export function newStageState(stage, clueCount, prevPick) {
     numberMap: null,
     eventSet: stage === 1 ? 'A' : 'B',
     learning: 0, coins: 0, assist: ASSIST_START,
-    items: { magnifier: 0, glove: 0, coffee: 0 },
+    items: { magnifier: 0, shield: 0, coffee: 0 },
     notes: {}, lines: [], seenClues: 0,
     reasoning: null, // { choice, correct }
     route: null,     // 'reason' | 'skip' | 'remedial'
@@ -109,6 +109,7 @@ export function afterScore(st, modals) {
 export function topicSet(st, topicId) { return TOPICS[topicId].sets[st.pick[topicId]]; }
 
 export function buildCellOrder(set) {
+  if (set.qs) return null;
   return {
     q1: shuffle([set.w, ...set.ok]),
     q2: shuffle([`${set.fix[0]} → ${set.fix[1]}`, ...set.d2]),
@@ -117,6 +118,10 @@ export function buildCellOrder(set) {
 }
 
 export function cellQuestion(set, order, qi) {
+  if (set.qs) {
+    const q = set.qs[qi];
+    return { kind: 'choice', title: '臺灣節慶與民俗', prompt: q.q, opts: q.opts, answer: q.opts[q.ans], hint: '留意題目中的日期、地點或習俗關鍵字。', explain: `正確答案：${q.opts[q.ans]}` };
+  }
   if (qi === 0) return {
     kind: 'choice', title: '選出文法錯誤的句子', prompt: '下面哪一個句子有文法錯誤？',
     opts: order.q1, answer: set.w, english: true,
@@ -136,7 +141,7 @@ export function cellQuestion(set, order, qi) {
 }
 
 // ---------- 事件題 ----------
-export function eventQuestions(st, eventId) { return EVENTS[eventId].sets[st.eventSet]; }
+export function eventQuestions(st, eventId) { return EVENTS[eventId]; }
 
 // ---------- AI 輔助（原型：預先寫好的回覆） ----------
 export const AI_MODELS = [
@@ -145,6 +150,10 @@ export const AI_MODELS = [
   { id: 'Claude', vendor: 'Anthropic', mark: 'C' },
 ];
 export function aiPresets(topic, set, qi) {
+  if (set.qs) return [
+    { q: '這題要注意什麼？', tag: '題目提示', a: '留意題目中的日期、地點、活動與習俗，再比對三個選項。' },
+    { q: '可以給我線索嗎？', tag: '關鍵字', a: '先排除與題目所述節慶或族群明顯無關的選項。' },
+  ];
   const q3 = qi === 2;
   return [
     { q: q3 ? '這題要我做什麼？' : '這題在考什麼？', tag: '文法提示',
@@ -157,6 +166,7 @@ export function aiPresets(topic, set, qi) {
   ];
 }
 export function aiFreeReply(model, text, set) {
+  if (set.qs) return `（${model}）請先找出題目中的時間、地點或習俗關鍵字，再逐一核對選項。`;
   return `（${model}）你問的是「${text}」。我先不直接給答案：${set.hint} 想一想句子裡的「${set.cue}」，再回去檢查一次選項。`;
 }
 

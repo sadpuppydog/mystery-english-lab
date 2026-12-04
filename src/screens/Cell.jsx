@@ -198,7 +198,7 @@ export function CellResult() {
   return (
     <div className="screen">
       <div className="panel" style={{ position: 'absolute', left: 290, top: 90, width: 700, padding: '34px 44px 36px', textAlign: 'center' }}>
-        <div className="kicker">——— {s.stage === 1 ? 'Bingo 1' : 'Bingo 2'}・一般文法格・{cellLabel(key)} {topic.zh} ———</div>
+        <div className="kicker">——— {s.stage === 1 ? 'Bingo 1' : 'Bingo 2'}・一般題目格・{cellLabel(key)} {topic.zh} ———</div>
         <div className="serif" style={{ fontSize: 40, fontWeight: 900, margin: '14px 0 6px', color: ok ? 'var(--green)' : 'var(--red)' }}>{ok ? '格子完成' : '挑戰失敗'}</div>
         <div className="row gap12" style={{ justifyContent: 'center', margin: '18px 0' }}>
           {[0, 1, 2].map((i) => (
@@ -235,19 +235,15 @@ export function Review() {
       </div>
       <div className="panel q-panel">
         <div className="q-meta"><span>REVIEW・題目回顧</span><span>三題皆已答對</span></div>
-        {[
-          ['第 1 題・找出錯誤的句子', set.w],
-          ['第 2 題・找出錯誤位置並改正', `${set.fix[0]} → ${set.fix[1]}`],
-          ['第 3 題・文法概念推理', `因為有 ${set.cue}，所以要使用 ${set.rule}`],
-        ].map(([t, v], i) => (
+        {set.qs.map((q, i) => (
           <div key={i} className="card row gap16" style={{ padding: '14px 18px', marginBottom: 12 }}>
             <span className="badge-letter" style={{ background: 'var(--green)' }}>{i + 1}</span>
-            <div><div className="small muted">{t}</div><div className={i < 2 ? 'en' : ''} style={{ fontSize: 19, marginTop: 2 }}>{v}</div></div>
+            <div><div className="small muted">第 {i + 1} 題・{q.q}</div><div style={{ fontSize: 19, marginTop: 2 }}>答案：{q.opts[q.ans]}</div></div>
           </div>
         ))}
         <div className="card" style={{ padding: '14px 18px', background: '#2a221b', color: '#f3e6c8', borderColor: '#2a221b' }}>
           <div className="small" style={{ color: 'var(--gold2)', fontWeight: 700, marginBottom: 4 }}>重點整理</div>
-          <div style={{ fontSize: 16 }}>{set.tip}</div>
+          <div style={{ fontSize: 16 }}>節慶習俗可能因地區、家庭與部落而有所不同，請依題目敘述判斷。</div>
         </div>
         <div className="q-foot"><button className="btn btn-dark" onClick={() => A.go('board')}>返回盤面</button></div>
       </div>

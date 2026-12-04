@@ -14,7 +14,7 @@ const P = {
   clock: <><circle cx="12" cy="13" r="8" /><path d="M12 9v4l2.5 2M9.5 2.5h5" /></>,
   sparkle: <path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6" />,
   search: <><circle cx="10.5" cy="10.5" r="6.5" /><path d="m15.5 15.5 5 5" /></>,
-  glove: <path d="M7 21v-7l-2.5-3.5a1.6 1.6 0 0 1 2.6-1.9L9 11V4.5a1.5 1.5 0 0 1 3 0V10V3.5a1.5 1.5 0 0 1 3 0V10 5a1.5 1.5 0 0 1 3 0v8c0 4-2 8-6 8z" />,
+  shield: <path d="M12 2 20 5v6c0 5-3.5 8.5-8 11-4.5-2.5-8-6-8-11V5z" />,
   coffee: <><path d="M4 9h12v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z" /><path d="M16 11h1.5a2.5 2.5 0 0 1 0 5H16M8 3v3M12 3v3" /></>,
   photo: <><rect x="3" y="5" width="18" height="14" rx="2" /><circle cx="9" cy="10" r="2" /><path d="m21 16-5-5-8 8" /></>,
   send: <path d="M21 3 10 14M21 3l-7 18-4-7-7-4z" />,
@@ -129,6 +129,6 @@ export function Toast({ text, onDone }) {
 }
 
 export function ItemIcon({ item, size = 22 }) {
-  const map = { magnifier: 'search', glove: 'glove', coffee: 'coffee' };
+  const map = { magnifier: 'search', shield: 'shield', coffee: 'coffee' };
   return <Icon name={map[item]} size={size} />;
 }

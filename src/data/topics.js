@@ -5,7 +5,7 @@
 //   Q3 文法概念推理「因為有 ＿＿，所以要使用 ＿＿」（cue = 線索卡，rule = 文法卡，cards = 干擾卡）
 // 來源：Figma「複習 X 題目回顧」、E1（分詞構句）、E2（假設語氣）頁面；其餘選項依同格式補寫。
 
-export const TOPICS = {
+export const LEGACY_TOPICS = {
   tenses: {
     en: 'Tenses', zh: '時態',
     sets: [
@@ -383,12 +383,13 @@ export const TOPICS = {
 };
 
 // 5×5 盤面配置（依 Figma 05 Bingo 盤面）。'E1' 'E2' 'E3' 為事件格。
+export { TOPICS } from './festivals.js';
 export const BOARD_LAYOUT = [
-  ['tenses', 'prepositions', 'passive', 'nouns', 'participle'],
-  ['phrasal', 'infinitives', 'gerunds', 'conjunctions', 'subjunctive'],
-  ['judgment', 'paraphrase', 'adjectives', 'E1', 'E2'],
-  ['mixed', 'prepUsage', 'clause', 'passage', 'errorCorrection'],
-  ['wordUsage', 'E3', 'reorder', 'reading', 'cloze'],
+  ['f1', 'f2', 'f3', 'f4', 'f5'],
+  ['f6', 'f7', 'f8', 'f9', 'f10'],
+  ['f11', 'f12', 'f13', 'f14', 'f15'],
+  ['f16', 'f17', 'f18', 'f19', 'f20'],
+  ['f21', 'f22', 'E1', 'E2', 'E3'],
 ];
 
 export const COLS = ['A', 'B', 'C', 'D', 'E'];

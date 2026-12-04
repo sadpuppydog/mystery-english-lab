@@ -128,7 +128,7 @@ export function Bag({ onClose, onShop, context = 'board' }) {
             </div>
           ))}
           <div className="row" style={{ marginTop: 10 }}>
-            <span className="small" style={{ color: 'var(--ink2)' }}><Icon name="info" size={14} style={{ verticalAlign: -2 }} /> 道具只能在事件挑戰中使用，一般文法格請改用 AI 輔助。</span>
+            <span className="small" style={{ color: 'var(--ink2)' }}><Icon name="info" size={14} style={{ verticalAlign: -2 }} /> 道具只能在事件挑戰中使用，一般題目格可使用提示或 AI 輔助。</span>
             {onShop && <button className="btn btn-dark btn-sm" style={{ marginLeft: 'auto' }} onClick={onShop}>前往道具商店</button>}
           </div>
         </>}

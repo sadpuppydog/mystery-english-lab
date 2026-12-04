@@ -25,7 +25,7 @@ const makePreviewStage = (stageNumber, full = false) => {
   stage.numberMap = full ? null : makeNumberMap();
   stage.learning = full ? 6000 : 1500;
   stage.coins = full ? 999 : 0;
-  stage.items = full ? { magnifier: 9, glove: 9, coffee: 9 } : stage.items;
+  stage.items = full ? { magnifier: 9, shield: 9, coffee: 9 } : stage.items;
   stage.seenClues = clueCount;
   stage.notes = Object.fromEntries(Object.keys(EVENTS).map((id) => [id, true]));
   return stage;
