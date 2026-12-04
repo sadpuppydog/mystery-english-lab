@@ -6,11 +6,12 @@ import {
 import { EVENTS, ITEMS } from './data/events.js';
 import { STAGES } from './data/story.js';
 import { duelOutcome, botFinishMs } from './duel.js';
+import Peer from 'peerjs';
 
 const Ctx = createContext(null);
 export const useGame = () => useContext(Ctx);
 
-const EMPTY = { screen: 'login', params: {}, user: null, stage: 1, stages: {}, results: {}, modals: [] };
+const EMPTY = { screen: 'login', params: {}, user: null, stage: 1, stages: {}, results: {}, modals: [], contentVersion: 3 };
 const makeNumberMap = () => {
   const numbers = shuffle(Array.from({ length: 25 }, (_, n) => n + 1));
   return Object.fromEntries(ALL_KEYS.map((key, i) => [key, numbers[i]]));
@@ -33,6 +34,9 @@ const makePreviewStage = (stageNumber, full = false) => {
 };
 
 export function GameProvider({ children }) {
+  const peerRef = useRef(null);
+  const connRef = useRef(null);
+  const [online, setOnline] = useState({ status: 'idle', id: '', remote: null, remoteStages: {}, error: '' });
   const [s, setS] = useState(() => {
     const params = new URLSearchParams(window.location.search);
     const preview = params.get('preview');
@@ -66,11 +70,51 @@ export function GameProvider({ children }) {
 
   // 自動存檔（登入後）
   useEffect(() => {
-    if (s.user && !s.user.guest) writeSave(s.user.account, { ...s, modals: [] });
+    if (s.user && !s.user.guest && !s.onlineMode) writeSave(s.user.account, { ...s, modals: [] });
   }, [s]);
 
   const update = (fn) => setS((prev) => { const d = structuredClone(prev); fn(d); return d; });
   const st = s.stages[s.stage];
+
+  const beginOnlineMatch = () => {
+    setS((prev) => ({ ...EMPTY, user: prev.user, screen: 'mission', onlineMode: true, stage: 1 }));
+  };
+  const attachConnection = (conn) => {
+    connRef.current?.close();
+    connRef.current = conn;
+    conn.on('open', () => { setOnline((v) => ({ ...v, status: 'connected', error: '' })); setS((prev) => ({ ...prev })); });
+    conn.on('data', (message) => {
+      if (!message || typeof message !== 'object') return;
+      if (message.type === 'start') beginOnlineMatch();
+      if (message.type === 'progress' && message.value && [1, 2].includes(message.value.stage)) {
+        setOnline((v) => ({ ...v, remote: message.value, remoteStages: { ...v.remoteStages, [message.value.stage]: message.value } }));
+      }
+    });
+    conn.on('close', () => setOnline((v) => ({ ...v, status: 'disconnected', error: '對手已離線。' })));
+    conn.on('error', () => setOnline((v) => ({ ...v, status: 'error', error: '雙人連線中斷，請重新建立房間。' })));
+  };
+  const openPeer = () => {
+    if (peerRef.current && !peerRef.current.destroyed) return peerRef.current;
+    const peer = new Peer();
+    peerRef.current = peer;
+    setOnline({ status: 'connecting', id: '', remote: null, remoteStages: {}, error: '' });
+    peer.on('open', (id) => setOnline((v) => ({ ...v, status: v.status === 'connected' ? 'connected' : 'waiting', id })));
+    peer.on('connection', attachConnection);
+    peer.on('error', (error) => setOnline((v) => ({ ...v, status: 'error', error: error?.type === 'peer-unavailable' ? '找不到房間，請確認代碼。' : '連線服務暫時無法使用。' })));
+    return peer;
+  };
+  useEffect(() => {
+    if (!s.onlineMode || !connRef.current?.open) return;
+    const stage = s.stages[s.stage];
+    connRef.current.send({ type: 'progress', value: {
+      stage: s.stage, screen: s.screen, name: s.user?.name || '對手',
+      cells: stage ? ALL_KEYS.map((key) => stage.cells[key]?.status || 'open') : null,
+      learning: stage?.learning || 0, clues: stage?.seenClues || 0,
+      reasoning: stage?.reasoning ? { correct: stage.reasoning.correct, elapsed: stage.reasoning.submittedAt - (stage.onlineStartedAt || stage.reasoning.submittedAt) } : null,
+      result: s.results[s.stage] ? { correct: s.results[s.stage].correct, learning: s.results[s.stage].learning } : null,
+    } });
+  }, [s]);
+  useEffect(() => () => peerRef.current?.destroy(), []);
 
   const A = {
     // ---- 測試用（只在 ?debug 時從主控台呼叫） ----
@@ -101,11 +145,23 @@ export function GameProvider({ children }) {
         Object.assign(d, EMPTY, { user, screen: 'home' });
       }
     }),
-    logout: () => setS(EMPTY),
-    newGame: (duel = false) => update((d) => {
+    logout: () => { connRef.current?.close(); peerRef.current?.destroy(); connRef.current = null; peerRef.current = null; setOnline({ status: 'idle', id: '', remote: null, remoteStages: {}, error: '' }); setS(EMPTY); },
+    hostOnline: () => { openPeer(); },
+    joinOnline: (room) => {
+      const id = room.trim().split('/').pop();
+      const peer = openPeer();
+      const connect = () => attachConnection(peer.connect(id, { reliable: true }));
+      if (peer.open) connect(); else peer.once('open', connect);
+    },
+    startOnline: () => {
+      if (!connRef.current?.open) return;
+      connRef.current.send({ type: 'start' });
+      beginOnlineMatch();
+    },
+    newGame: (duel = false) => { connRef.current?.close(); peerRef.current?.destroy(); connRef.current = null; peerRef.current = null; setOnline({ status: 'idle', id: '', remote: null, remoteStages: {}, error: '' }); update((d) => {
       if (d.user && !d.user.guest) clearSave(d.user.account);
-      Object.assign(d, { stage: 1, stages: {}, results: {}, modals: [], screen: 'prologue', params: {}, duelMode: duel });
-    }),
+      Object.assign(d, { stage: 1, stages: {}, results: {}, modals: [], screen: 'prologue', params: {}, duelMode: duel, onlineMode: false, contentVersion: 3 });
+    }); },
     resume: () => update((d) => {
       if (d.results[2]) { d.screen = 'final'; return; }
       d.screen = d.stages[d.stage] ? 'board' : 'mission';
@@ -128,6 +184,7 @@ export function GameProvider({ children }) {
       if (!validNumberMap(map)) return;
       d.stages[d.stage].numberMap = Object.fromEntries(ALL_KEYS.map((key) => [key, Number(map[key])]));
       if (d.duelMode && !d.stages[d.stage].duelStartedAt) d.stages[d.stage].duelStartedAt = Date.now();
+      if (d.onlineMode && !d.stages[d.stage].onlineStartedAt) d.stages[d.stage].onlineStartedAt = Date.now();
       d.screen = 'board'; d.params = {};
     }),
 
@@ -237,6 +294,7 @@ export function GameProvider({ children }) {
         game: reasoned ? baseGameScore(S.clueCount) + (S.reasoning.correct ? 200 : 0) : null,
         done: doneCount(S), lines: S.lines.length, hints: S.usage.hints, ai: S.usage.ai, aiQuestions: S.usage.aiQuestions,
         duel: d.duelMode && S.duelStartedAt ? { winner: duelOutcome(S), playerMs: S.reasoning?.submittedAt ? S.reasoning.submittedAt - S.duelStartedAt : null, botMs: botFinishMs, botLearning: 1600, botCorrect: true } : null,
+        onlineElapsed: d.onlineMode && S.onlineStartedAt && S.reasoning?.submittedAt ? S.reasoning.submittedAt - S.onlineStartedAt : null,
       };
       if (d.stage === 1) { d.screen = 'stage2Intro'; } else { d.screen = 'final'; }
       d.params = {};
@@ -244,7 +302,7 @@ export function GameProvider({ children }) {
     enterStage2: () => update((d) => { d.stage = 2; d.screen = 'mission'; d.params = {}; }),
   };
 
-  return <Ctx.Provider value={{ s, st, A }}>{children}</Ctx.Provider>;
+  return <Ctx.Provider value={{ s, st, A, online }}>{children}</Ctx.Provider>;
 }
 
 export const isEvent = (key) => isEventId(cellId(key));

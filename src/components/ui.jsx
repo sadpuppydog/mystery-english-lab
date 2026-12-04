@@ -51,11 +51,11 @@ export function Background() {
     <div className="bg">
       <div className="deco report" style={{ left: -36, top: 525, transform: 'rotate(7deg)' }} />
       <div className="deco paper" style={{ left: 18, top: 28, transform: 'rotate(4deg)' }} />
-      <div className="deco polaroid" style={{ left: 215, top: 58, transform: 'rotate(-8deg)' }}><i /></div>
-      <div className="deco tag" style={{ left: 650, top: 22, transform: 'rotate(-13deg)' }}>A101</div>
-      <div className="deco polaroid" style={{ left: 930, top: 32, transform: 'rotate(5deg)' }}><i /></div>
-      <div className="deco polaroid" style={{ left: 1070, top: -18, transform: 'rotate(-7deg)' }}><i /></div>
-      <div className="deco polaroid" style={{ left: 1190, top: 35, transform: 'rotate(3deg)' }}><i /></div>
+      <div className="deco festival-banner" style={{ left: 205, top: 30, transform: 'rotate(-7deg)' }}>臺灣節慶與民俗</div>
+      <div className="deco tag" style={{ left: 650, top: 22, transform: 'rotate(-13deg)' }}>EXPO</div>
+      <div className="deco lantern" style={{ left: 950, top: 25, transform: 'rotate(5deg)' }} />
+      <div className="deco lantern" style={{ left: 1080, top: -20, transform: 'rotate(-7deg)' }} />
+      <div className="deco lantern" style={{ left: 1190, top: 35, transform: 'rotate(3deg)' }} />
       <div className="deco paper" style={{ left: 1040, top: 140, transform: 'rotate(7deg)' }} />
       <div className="deco paper" style={{ left: 930, top: 535, transform: 'rotate(-8deg)' }} />
       <div className="deco lens" style={{ left: 750, top: 625 }} />

@@ -68,10 +68,10 @@ export default function Auth() {
   return (
     <div className="screen">
       <div style={{ position: 'absolute', left: 90, top: 238, width: 540 }}>
-        <div className="serif auth-title">英語實驗室<br />密室命案</div>
+        <div className="serif auth-title">節慶成果展<br />消失的紀錄</div>
         <div className="auth-subtitle">{GAME_SUB}</div>
         <div className="auth-rule" />
-        <p className="auth-copy">用臺灣節慶與民俗知識找出真相。<br />完成 Bingo 挑戰，蒐集證據，破解林教授之死。</p>
+        <p className="auth-copy">用臺灣節慶與民俗知識找出真相。<br />完成 Bingo 挑戰，查出誰改動了展示資料。</p>
       </div>
 
       <div className="panel auth-panel" style={{ position: 'absolute', left: 720, top: mode === 'register' ? 62 : mode === 'forgot' ? 150 : 149, width: 470, padding: '26px 35px 32px' }}>

@@ -1,112 +1,81 @@
-// 劇情、線索、推理、揭曉、補救學習（文字來自 Figma 偵探版 v2）
-
-export const GAME_TITLE = '英語實驗室密室命案';
-export const GAME_SUB = 'THE MYSTERY IN ENGLISH LAB';
-
+// 臺灣節慶與民俗成果展：兩階段調查故事。
+export const GAME_TITLE = '節慶成果展・消失的紀錄';
+export const GAME_SUB = 'THE MISSING FESTIVAL RECORDS';
 export const SUSPECTS = [
-  { id: 'Alex', role: '英文社學生' },
-  { id: 'Emma', role: '研究生' },
-  { id: 'Kevin', role: '設備管理員' },
-  { id: 'Sophia', role: '研究助理' },
+  { id: 'Alex', role: '展場導覽學生' },
+  { id: 'Emma', role: '民俗資料研究生' },
+  { id: 'Kevin', role: '展場設備管理員' },
+  { id: 'Sophia', role: '成果展研究助理' },
 ];
-
 export const PROLOGUE = {
-  time: '2024-11-12 21:04 ・ AI English Lab A101',
-  text: '學校即將舉辦「國際學習科技展」。成果展前一晚，林教授獨自留在英語學習實驗室整理資料。\n隔天早上，研究助理 Sophia 發現教授一直沒有回應——房門上鎖、窗戶緊閉，沒有打鬥痕跡，也沒有兇器。',
-  message: '「如果你看到了這段訊息，代表事情可能已經失控了。我發現研究資料中有一些不尋常的地方……重要的資料已經整理在這個盤面中，希望你能找出真相。」',
+  time: '成果展開幕前一晚・民俗研究室',
+  text: '林教授策劃的臺灣節慶與民俗成果展即將開幕，三份重要的研究紀錄卻被人改動。展示標籤與原始筆記對不上，部分資料還被鎖進設備室。你和另一位調查員各自展開調查，看看誰能先整理線索、找出真相。',
+  message: '「別只看展示標籤。原始筆記、地方祭典紀錄與研究團隊的工作時間，才是解開這件事的關鍵。」',
 };
-
 export const STAGES = {
   1: {
-    key: 'HOW', label: '第一關', name: '犯案方式', bingo: 'BINGO 1',
-    mission: 'MISSION 01', missionTitle: '第一關｜HOW\n找出犯案方式',
-    brief: '成果展前一晚，林教授獨自留在英語學習實驗室。隔天早上，他被發現已經死亡。\n房門上鎖、窗戶緊閉，沒有打鬥痕跡，也沒有兇器。',
-    task: '完成 Grammar Bingo 累積學習分數、解鎖現場證據照片，在 1,500 分時推理出教授是怎麼被殺害的。',
-    homeDesc: '房門上鎖、窗戶緊閉、沒有兇器。教授是怎麼被殺害的？',
-    clueTitle: '調查進度', folderTitle: '案件證據資料夾｜第一關 犯案方式',
+    key: 'HOW', label: '第一關', name: '資料如何被改動', bingo: 'BINGO 1',
+    mission: 'MISSION 01', missionTitle: '第一關｜HOW\n資料如何被改動',
+    brief: '成果展的地方祭典標籤與原始筆記不符，設備室卻沒有明顯入侵痕跡。有人利用展場作業流程改動了資料。',
+    task: '完成臺灣節慶與民俗 Bingo，取得原始筆記和展場紀錄，推理資料是如何被改動的。',
+    homeDesc: '標籤被改、筆記被換，資料是如何遭人動手腳的？',
+    clueTitle: '展場線索', folderTitle: '成果展資料夾｜第一關 改動方式',
     clues: [
-      { short: '門口監視器', title: '實驗室門口監視器', photo: '實驗室門口監視器', image: '/clues/lab-surveillance-2041.png', quote: '教授進入後，沒有人再從門口進入。', source: '監視器紀錄・11/12 20:41–21:30', summary: '沒有人再從門口進入' },
-      { short: '鑑識紀錄', title: '教授桌邊的鑑識紀錄', photo: '教授桌邊的鑑識紀錄', image: '/clues/forensic-report-1113.png', quote: '沒有明顯外傷，疑似吸入異常物質。', source: '鑑識報告・11/13 08:52', summary: '疑似吸入異常物質' },
-      { short: '空氣警示燈', title: '實驗室空氣警示燈', photo: '實驗室的空氣警示燈', image: '/clues/red-alert.png', quote: '通風系統啟動後，實驗室空氣才出現異常。', source: '警示紀錄・11/12 21:13', summary: '通風啟動後空氣才異常' },
-      { short: '共用通風口', title: '實驗室與設備室共用通風口', photo: '天花板的共用通風口', image: '/clues/shared-ventilation.png', quote: '實驗室與設備室共用通風系統。', source: '建築平面圖・設備區', summary: '與設備室共用通風' },
-      { short: '通風運轉紀錄', title: '設備室通風運轉紀錄', photo: '設備室通風啟動狀態', image: '/clues/ventilation-status-simple.png', quote: '21:11 通風關閉；21:12 通風系統啟動。', source: '設備運轉紀錄・11/12 21:12', summary: '案發時曾被啟動' },
+      { short:'原始筆記', title:'林教授的原始節慶筆記', photo:'原始筆記', quote:'筆記裡的節慶日期與活動配對正確。', source:'教授工作筆記', summary:'原始資料沒有錯' },
+      { short:'展示標籤', title:'被打亂的地方祭典標籤', photo:'展示標籤', quote:'鹽水蜂炮、平溪天燈和東港迎王的地點被互換。', source:'成果展展示紀錄', summary:'錯誤集中在展示標籤' },
+      { short:'列印時間', title:'展場列印工作紀錄', photo:'列印紀錄', quote:'閉館後，展示標籤曾重新列印。', source:'展場印表機紀錄', summary:'閉館後有人重印標籤' },
+      { short:'設備權限', title:'展場設備室權限表', photo:'權限表', quote:'研究團隊可使用設備室電腦更新展示資料。', source:'成果展作業規範', summary:'設備室可更新資料' },
+      { short:'檔案版本', title:'展示檔案版本比對', photo:'版本比對', quote:'原始檔未變；只有展示版的配對內容被改。', source:'檔案比對紀錄', summary:'展示版本遭到修改' },
     ],
-    question: '根據所有線索，你認為林教授的犯案方式是？',
-    options: [
-      '兇手事先在實驗室內設置裝置',
-      '林教授在進入實驗室以前就已接觸到致命物質',
-      '兇手利用沒有被正常門禁記錄的其他入口進入實驗室',
-      '兇手沒有進入實驗室，而是從隔壁設備室影響室內環境',
-    ],
-    answer: 3,
-    confirmLabel: '你選擇的犯案方式',
-    reveal: {
-      tag: 'STAGE 01・TRUTH', title: '真相揭曉｜不需要進門的密室殺人',
-      scenes: [
-        { title: '設備室・案發時間', text: '有人在隔壁設備室，啟動了通風控制面板。' },
-        { title: '共用的通風管線', text: '實驗室與設備室共用通風系統，異常物質順著管線送進實驗室。' },
-        { title: '上鎖的實驗室', text: '門窗緊閉、沒有人進出，教授在不知情下吸入異常物質。' },
-      ],
-    },
-    truth: '兇手沒有進入實驗室，\n而是從隔壁設備室，透過共用的通風系統影響室內空氣。',
-    teaser: '但是——誰有權限啟動設備室的通風系統？\n第二關，找出真正兇手。',
-    nextLabel: '進入第二關｜WHO',
+    question: '根據線索，成果展資料是如何被改動的？',
+    options: ['教授的原始筆記本來就寫錯', '有人在展場更新展示檔並重新列印標籤', '參觀者開幕後移動了標籤', '地方祭典本身更改了活動地點'],
+    answer: 1, confirmLabel: '你選擇的改動方式',
+    reveal: { tag:'STAGE 01・HOW', title:'資料如何被改動', scenes:[
+      {title:'原始筆記',text:'教授整理的節慶資料並沒有錯。'},
+      {title:'展示檔案',text:'有人在閉館後修改展示版本，重新列印了錯誤標籤。'},
+      {title:'下一步',text:'找出誰有機會操作設備室電腦。'},
+    ] },
+    truth:'有人在閉館後使用設備室電腦修改展示檔，並重新列印錯誤標籤。',
+    teaser:'改動方式已經確認。第二關要查出是誰操作，以及為什麼要這麼做。', nextLabel:'進入第二關｜WHO',
   },
   2: {
-    key: 'WHO', label: '第二關', name: '真正兇手', bingo: 'BINGO 2',
-    mission: 'MISSION 02', missionTitle: '第二關｜WHO\n找出真正兇手',
-    brief: '犯案方式已確認：兇手從設備室啟動了通風系統。\nAlex、Emma、Kevin、Sophia——四人都說了當晚的行蹤，但有人隱瞞了真相。',
-    task: '完成 Grammar Bingo 解鎖嫌疑人線索，在 1,500 分時推理出誰是真正的兇手。',
-    homeDesc: 'Alex、Emma、Kevin、Sophia——四人之中，誰在說謊？',
-    clueTitle: '嫌疑人線索', folderTitle: '案件證據資料夾｜第二關 真正兇手',
-    clues: [
-      { short: '社團合照', title: '社團合照：案發時的英文社', photo: '英文社社團合照', image: '/clues/bingo2-english-club.png', quote: '社團合照證明，通風啟動時 Alex 在英文社活動。', source: '社團活動紀錄・11/12 21:12', summary: 'Alex 案發時在英文社' },
-      { short: '監視器畫面', title: '圖書館監視器畫面', photo: '圖書館大廳監視器畫面', image: '/clues/bingo2-emma-cctv.png', quote: '監視器畫面顯示，通風啟動時 Emma 在校園圖書館。', source: '圖書館監視器紀錄・11/12 21:12', summary: 'Emma 當晚在圖書館' },
-      { short: '通風啟動帳號', title: '通風系統的登入帳號', photo: '設備室電腦上的通風系統登入紀錄', image: '/clues/bingo2-kevin-computer-log-2112.png', quote: '設備室的通風系統，是用 Kevin 的帳號啟動的。', source: '系統操作紀錄・11/12 21:12', summary: '用 Kevin 的帳號啟動' },
-      { short: '不在場證明', title: 'Kevin 的不在場證明', photo: '工程大樓 B 管理室監視器與門禁紀錄', image: '/clues/bingo2-kevin-manager-office-asleep.png', quote: '21:10 Kevin 進入工程大樓 B；21:12 的監視器拍到他在自己的管理室坐著睡著。', source: '門禁與監視器紀錄・11/12 21:10–21:12', summary: 'Kevin 在自己的管理室睡著' },
-      { short: '設備室目擊', title: '設備室附近的監視器畫面', photo: '設備室外的走廊監視器畫面', image: '/clues/bingo2-sophia-equipment-corridor-2108.png', quote: '21:08，Sophia 曾出現在設備室門外。', source: '走廊監視器紀錄・11/12 21:08', summary: 'Sophia 出現在設備室附近' },
+    key: 'WHO', label: '第二關', name: '誰改動了展示資料', bingo: 'BINGO 2',
+    mission: 'MISSION 02', missionTitle: '第二關｜WHO\n誰改動了展示資料',
+    brief:'展示檔在閉館後遭到修改。Alex、Emma、Kevin、Sophia 都參與成果展，但工作紀錄指向不同的地點。',
+    task:'完成節慶與民俗 Bingo，整理四人的行蹤和操作紀錄，找出改動展示資料的人。',
+    homeDesc:'四名工作人員之中，誰有機會修改展示資料？',
+    clueTitle:'工作紀錄', folderTitle:'成果展資料夾｜第二關 操作者',
+    clues:[
+      {short:'導覽簽到',title:'Alex 的導覽準備簽到',photo:'簽到表',quote:'Alex 閉館後在導覽區準備隔天的解說。',source:'導覽組簽到紀錄',summary:'Alex 在導覽區'},
+      {short:'借閱紀錄',title:'Emma 的資料借閱紀錄',photo:'借閱表',quote:'Emma 晚間在圖書館比對民俗資料。',source:'圖書館借閱紀錄',summary:'Emma 在圖書館'},
+      {short:'登入帳號',title:'設備室展示檔登入紀錄',photo:'登入紀錄',quote:'展示檔使用 Kevin 的共用管理帳號更新。',source:'設備室電腦紀錄',summary:'使用 Kevin 帳號'},
+      {short:'值班紀錄',title:'Kevin 的展場值班紀錄',photo:'值班表',quote:'檔案更新時 Kevin 正在另一棟樓檢修投影設備。',source:'設備組值班紀錄',summary:'Kevin 不在設備室'},
+      {short:'工作筆記',title:'Sophia 的展示版工作筆記',photo:'工作筆記',quote:'Sophia 閉館後借用設備室；她的筆記留有錯誤配對，旁邊寫著「初稿不能被發現」。',source:'設備室借用簿與工作筆記',summary:'Sophia 想隱瞞初稿錯誤'},
     ],
-    question: '根據所有線索，你認為真正的兇手是誰？',
-    options: ['Alex（英文社學生）', 'Emma（研究生）', 'Kevin（設備管理員）', 'Sophia（研究助理）'],
-    answer: 3,
-    confirmLabel: '你選擇的兇手',
-    reveal: {
-      tag: 'STAGE 02・THE CULPRIT', title: '真正的兇手是——研究助理 Sophia',
-      suspects: [
-        { name: 'Alex', role: '英文社學生', text: '社團合照證明，案發時他在英文社活動。', verdict: '排除' },
-        { name: 'Emma', role: '研究生', text: '監視器畫面證明她當晚的行蹤。', verdict: '排除' },
-        { name: 'Kevin', role: '設備管理員', text: '設備室使用了他的帳號，但他本人在另一棟樓。', verdict: '被冒用' },
-        { name: 'Sophia', role: '研究助理', text: '案發時曾出現在設備室附近，用 Kevin 的帳號啟動通風系統。林教授發現研究資料有問題，正準備揭發她。', verdict: '兇手' },
-      ],
-    },
-    truth: '真正的兇手是研究助理 Sophia。\n她用 Kevin 的帳號，從設備室啟動了通風系統。',
-    teaser: '案件真相大白。兩關的成績會一起計入最終結算。',
-    nextLabel: '查看最終結算',
+    question:'根據所有紀錄，誰改動了成果展展示資料？',
+    options:['Alex（展場導覽學生）','Emma（民俗資料研究生）','Kevin（展場設備管理員）','Sophia（成果展研究助理）'],
+    answer:3, confirmLabel:'你選擇的操作者',
+    reveal:{tag:'STAGE 02・WHO',title:'改動展示資料的是 Sophia',suspects:[
+      {name:'Alex',role:'展場導覽學生',text:'閉館後留在導覽區。',verdict:'排除'},
+      {name:'Emma',role:'民俗資料研究生',text:'在圖書館比對資料。',verdict:'排除'},
+      {name:'Kevin',role:'設備管理員',text:'帳號被使用，但本人正在另一棟樓。',verdict:'帳號被借用'},
+      {name:'Sophia',role:'研究助理',text:'借用設備室；為掩蓋自己未核對的初稿，改動了展示版。',verdict:'操作者'},
+    ]},
+    truth:'Sophia 為掩蓋未核對的初稿，借用設備室、更新展示檔，並重新列印標籤。',
+    teaser:'調查完成。比較你與對手的推理結果和速度。', nextLabel:'查看最終結算',
   },
 };
-
-export const FINAL_TEXT = '她用 Kevin 的帳號在設備室啟動通風系統，因為林教授準備揭發她在研究資料上的問題。';
-
+export const FINAL_TEXT = 'Sophia 為掩蓋初稿的配對錯誤，借用設備室更新展示檔。教授的原始筆記保留正確資料，讓調查員得以比對並還原展示內容。';
 export const REMEDIAL = [
-  { topic: '主被動', q: 'The lab door _______ from the inside when the staff arrived.', opts: ['locked', 'had been locked', 'has locked', 'was locking'], ans: 1,
-    wrong: ['門不會自己「鎖」，是被人鎖上，主詞 the lab door 是動作的接受者，要用被動語態。', '', 'has locked 是主動的現在完成式；門是被鎖上的，而且事情發生在過去。', 'was locking 是主動進行式；門是被人鎖上的，要用被動語態。'],
-    point: '過去完成被動：had been + p.p.，表示在過去某時間點（員工抵達）之前就已完成的被動動作。',
-    example: 'The report had been finished before the meeting started.' },
-  { topic: '時態', q: 'By the time the police arrived, the professor _______ for an hour.', opts: ['waits', 'had been waiting', 'has waited', 'was waited'], ans: 1,
-    wrong: ['waits 是現在簡單式，但事情發生在過去，而且是一段持續的時間。', '', 'has waited 是現在完成式；這裡是到「過去某個時間點」為止，要用過去完成進行式。', 'wait 是不及物動詞，不能用被動 was waited。'],
-    point: '過去完成進行式：had been + V-ing，表示到過去某時間點為止，動作已持續一段時間。',
-    example: 'She had been studying for two hours before the exam started.' },
-  { topic: '分詞構句', q: '_______ the email, Kevin realized his account had been used.', opts: ['Read', 'Reading', 'To read', 'Being read'], ans: 1,
-    wrong: ['Read 是原形動詞，不能直接放在句首當分詞構句；Kevin 是主動讀信，要用 V-ing。', '', 'To read 放句首表示「為了讀」，這裡是讀信時發現，要用分詞構句 V-ing。', 'Being read 是被動，但 Kevin 是主動讀信，要用 Reading。'],
-    point: '分詞構句：兩子句主詞相同時，省略主詞和連接詞；主動用 V-ing，被動用 p.p.。',
-    example: 'Opening the door, Sophia saw the professor.' },
+  {topic:'元宵節',q:'農曆正月十五，提燈籠、猜燈謎，指的是哪個節慶？',opts:['端午節','元宵節','中秋節','清明節'],ans:1,wrong:['端午節以龍舟等活動聞名。','','中秋節常見賞月。','清明節常見掃墓祭祖。'],point:'元宵節常見提燈籠、賞花燈與猜燈謎。',example:'以節慶日期與活動一起判斷。'},
+  {topic:'端午節',q:'哪項活動最常與端午節相連？',opts:['賞月','猜燈謎','划龍舟','登高'],ans:2,wrong:['賞月常與中秋節相連。','猜燈謎常與元宵節相連。','','登高是重陽節傳統活動之一。'],point:'農曆五月初五的端午節常見龍舟競賽。',example:'習俗可能因地區而異。'},
+  {topic:'地方祭典',q:'以蜂炮聞名的元宵活動位於哪裡？',opts:['新北平溪','臺南鹽水','屏東東港','臺中大甲'],ans:1,wrong:['平溪以天燈聞名。','','東港迎王是另一種祭典。','大甲以媽祖遶境進香聞名。'],point:'鹽水蜂炮與臺南鹽水相連。',example:'別把不同地區的祭典混在一起。'},
 ];
-
 export const RULES = [
-  { title: '臺灣節慶與民俗 Bingo', body: '每關開始前，先把 1–25 自由填入 5×5 盤面，每個數字只能使用一次。遊戲開始後按「抽數字」，挑戰對應格子。\n\n22 格一般題目：每格 3 題，答錯即失敗。\n\n第 23–25 格是事件格：限時、六選一與多選。進入前可準備道具；事件中不可購買或使用 AI。' },
-  { title: '學習分數', body: '用來解鎖線索、開放推理\n（用提示或 AI 不會扣學習分數）\n\n一般格三題全對 +100\n事件格成功 +200\n連成一條 Bingo +150' },
-  { title: '線索與推理', body: '進關前選擇要拿幾個線索（1–5 個）。\n\n1,500 分為推理門檻，依你選的數量平均切出解鎖點。\n\n集滿線索、到達 1,500 分，可推理一次。' },
-  { title: '遊戲分數', body: '選越少線索，基礎分越高：\n\n1000 − 線索數 × 200\n\n推理猜對再 +200。' },
-  { title: '金幣與道具', body: '每關開始金幣為 0\n完成一般格 +5\n事件成功 +20\n事件失敗 −20（一般格答錯不扣）。\n金幣用來在商店買道具\n（只用於事件格，每種道具每個事件限用一次）。' },
-  { title: '協助分數', body: '每關 1,500 分，進第二關會重新給。\n問 AI −5・看提示 −5\n同一題換不同 AI，各扣一次。\n分數不足時仍可問 AI。\n事件格不能用 AI 與提示。' },
+  {title:'臺灣節慶與民俗 Bingo',body:'先把 1–25 自由排進盤面，再抽數字挑戰。22 格一般題，每格三題；第 23–25 格是限時、六選一與多選事件格。'},
+  {title:'學習分數',body:'一般格三題全對 +100；事件成功 +200；每完成一條 Bingo 連線 +150。'},
+  {title:'線索與推理',body:'選擇 1–5 個線索；學習分數達到 1,500 可推理一次。先答對推理，再比較完成時間與學習分數。'},
+  {title:'遊戲分數',body:'基礎分：1000 − 線索數 × 200；推理正確再 +200。'},
+  {title:'金幣與道具',body:'一般格完成 +5 金幣，事件成功 +20，失敗 −20。咖啡加 30 秒，放大鏡排除錯誤選項，盾牌提供一次同題重答。'},
+  {title:'對戰與協助',body:'單人、電腦 PK、雙人連線都使用同一套題。一般格可用提示或 AI 原型；事件中不可使用 AI，也不可購買道具。雙人連線需保持頁面開啟。'},
 ];

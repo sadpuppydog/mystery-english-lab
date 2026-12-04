@@ -18,7 +18,7 @@ function cellName(id) {
 }
 
 export default function Board() {
-  const { s, st, A } = useGame();
+  const { s, st, A, online } = useGame();
   const [overlay, setOverlay] = useState(null); // rules | bag | folder | {zoom} | {alert}
   const [flash, setFlash] = useState(null);
   const [landed, setLanded] = useState(null);
@@ -44,7 +44,8 @@ export default function Board() {
   const fullPreview = !!s.fullPreview;
 
   const numberMap = st.numberMap || {};
-  const bot = s.duelMode && st.duelStartedAt ? botSnapshot(st.duelStartedAt, clock) : null;
+  const bot = s.duelMode && st.duelStartedAt ? botSnapshot(st.duelStartedAt, clock, s.stage) : null;
+  const rival = bot || (s.onlineMode ? online.remoteStages?.[s.stage] : null);
 
   // ---- 抽數字動畫 ----
   const draw = () => {
@@ -167,12 +168,14 @@ export default function Board() {
       </div>
 
       <div className="panel side-panel">
-        {bot && <div className="card" style={{ padding: '9px 12px', marginBottom: 10, background: '#f7e4cc' }}>
-          <div className="row" style={{ justifyContent: 'space-between', marginBottom: 5 }}><b>電腦對手・調查員 K</b><span className="pill pill-red">{bot.reasoned ? '已完成推理' : '調查中'}</span></div>
-          <div className="row gap12" style={{ fontSize: 12, marginBottom: 6 }}><span>完成 {bot.done}/25 格</span><span>線索 {bot.clues}/5</span><span>{bot.learning} 分</span></div>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 2 }} aria-label="電腦對手的獨立盤面">
-            {bot.cells.map((status, i) => <span key={i} title={`第 ${i + 1} 格：${status === 'open' ? '未挑戰' : status === 'done' ? '完成' : '失敗'}`} style={{ height: 7, borderRadius: 2, background: status === 'done' ? '#66764a' : status === 'fail' ? '#b0473a' : '#d4c3a5' }} />)}
+        {s.onlineMode && online.status !== 'connected' && <div className="pill pill-red" style={{ marginBottom: 8 }}>對手連線中斷：{online.error || '等待連線'}</div>}
+        {rival && <div className="card" style={{ padding: '9px 12px', marginBottom: 10, background: '#f7e4cc' }}>
+          <div className="row" style={{ justifyContent: 'space-between', marginBottom: 5 }}><b>{bot ? '電腦對手・調查員 K' : `連線對手・${rival.name}`}</b><span className="pill pill-red">{bot ? bot.reasoned ? '已完成推理' : '調查中' : rival.reasoning ? '已完成推理' : '調查中'}</span></div>
+          <div className="row gap12" style={{ fontSize: 12, marginBottom: 6 }}><span>完成 {bot ? bot.done : rival.cells?.filter((x) => x === 'done').length || 0}/25 格</span><span>線索 {rival.clues || 0}/5</span><span>{rival.learning || 0} 分</span></div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 2 }} aria-label="對手的獨立盤面">
+            {(rival.cells || Array(25).fill('open')).map((status, i) => <span key={i} title={`第 ${i + 1} 格：${status === 'open' ? '未挑戰' : status === 'done' ? '完成' : '失敗'}`} style={{ height: 7, borderRadius: 2, background: status === 'done' ? '#66764a' : status === 'fail' ? '#b0473a' : '#d4c3a5' }} />)}
           </div>
+          {bot?.lastTopic && <div className="small muted" style={{ marginTop: 4 }}>最近挑戰：{bot.lastTopic}</div>}
         </div>}
         <div className="side-head">
           <span className="h2" style={{ fontSize: 22 }}>{S.clueTitle}</span>

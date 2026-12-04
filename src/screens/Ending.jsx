@@ -4,6 +4,7 @@ import { STAGES, REMEDIAL, FINAL_TEXT } from '../data/story.js';
 import { stageClues, unlockedCount, baseGameScore, challengedCount, fmt, stars } from '../game.js';
 import { Icon, Modal, Photo, Stars, Alert } from '../components/ui.jsx';
 import { ClueZoom } from '../components/Panels.jsx';
+import { compareOnline } from '../duel.js';
 
 // ---------- 推理 ----------
 export function Reasoning() {
@@ -73,11 +74,11 @@ export function AfterReason() {
       <div className="panel" style={{ position: 'absolute', left: 190, top: 90, width: 900, padding: '32px 44px 36px' }}>
         <span className="pill pill-green">推理已記錄・{STAGES[s.stage].label}過關</span>
         <div className="h1" style={{ margin: '14px 0 8px' }}>接下來要怎麼做？</div>
-        <p style={{ color: 'var(--ink2)', marginBottom: 24 }}>答案會在結果動畫中揭曉。繼續挑戰可以累積更多學習分數。</p>
+        <p style={{ color: 'var(--ink2)', marginBottom: 24 }}>答案會在調查紀錄中揭曉。繼續挑戰可以累積更多學習分數。</p>
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 18 }}>
           <div className="card col" style={{ padding: 22, minHeight: 230 }}>
             <div className="h2" style={{ fontSize: 20 }}>直接進入結果</div>
-            <p className="small" style={{ color: 'var(--ink2)', margin: '10px 0 20px', lineHeight: 1.7 }}>播放{s.stage === 1 ? '犯案手法' : '真相'}動畫，公布正確答案，接著進入{STAGES[s.stage].label}結算。</p>
+            <p className="small" style={{ color: 'var(--ink2)', margin: '10px 0 20px', lineHeight: 1.7 }}>查看調查紀錄與正確答案，接著進入{STAGES[s.stage].label}結算。</p>
             <button className="btn btn-red" style={{ marginTop: 'auto' }} onClick={() => A.setRoute('reason', 'reveal')}>揭曉真相</button>
           </div>
           <div className="card col" style={{ padding: 22, minHeight: 230 }}>
@@ -95,28 +96,18 @@ export function AfterReason() {
 export function Reveal() {
   const { s, A } = useGame();
   const S = STAGES[s.stage]; const R = S.reveal;
-  const videoRef = useRef(null);
-  const [videoDone, setVideoDone] = useState(false);
-  const skipVideo = () => {
-    videoRef.current?.pause();
-    A.go('settle');
-  };
   return (
     <div className="screen" style={{ background: 'rgba(10,6,3,.55)' }}>
       <div style={{ position: 'absolute', left: 60, right: 60, top: 40 }}>
         <div className="kicker" style={{ color: 'var(--gold2)' }}>{R.tag}</div>
         <div className="serif" style={{ fontSize: 34, fontWeight: 900, color: '#f3e6c8', marginTop: 6 }}>{R.title}</div>
       </div>
-      <video ref={videoRef} className="reveal-video" controls preload="metadata"
-        aria-label={s.stage === 1 ? '第一關犯案方式揭曉影片' : '第二關兇手揭曉影片'}
-        onEnded={() => setVideoDone(true)}>
-        <source src={s.stage === 1 ? `${import.meta.env.BASE_URL}videos/reveal-stage1.mp4` : `${import.meta.env.BASE_URL}videos/reveal-stage2.mp4`} type="video/mp4" />
-        你的瀏覽器不支援影片播放。
-      </video>
+      <div className="panel" style={{ position: 'absolute', left: 100, right: 100, top: 150, padding: 30 }}>
+        {(R.scenes || R.suspects || []).map((scene, i) => <div key={i} className="card" style={{ padding: '14px 18px', marginBottom: 12 }}><b>{scene.title || scene.name}</b><div style={{ marginTop: 5 }}>{scene.text}</div></div>)}
+      </div>
       <div style={{ position: 'absolute', left: 60, right: 60, bottom: 40 }} className="row gap16">
         <span className="grow" />
-        <button className="btn btn-ghost-light btn-sm" onClick={skipVideo}>略過</button>
-        <button className="btn btn-gold" disabled={!videoDone} onClick={() => A.go('settle')}>{STAGES[s.stage].label}結算</button>
+        <button className="btn btn-gold" onClick={() => A.go('settle')}>{STAGES[s.stage].label}結算</button>
       </div>
     </div>
   );
@@ -192,7 +183,7 @@ export function Direct() {
           <div className="small" style={{ fontWeight: 800, marginBottom: 6 }}>你的情況</div>
           <div style={{ lineHeight: 1.7 }}>學習分數已達 800，但還沒到推理門檻 1,500：本關不進行推理，直接揭曉真相並結算。</div>
         </div>
-        <button className="btn btn-red btn-block" onClick={() => A.setRoute('skip', 'reveal')}>{s.stage === 1 ? '播放犯案手法動畫並結算' : '揭曉真正兇手並結算'}</button>
+        <button className="btn btn-red btn-block" onClick={() => A.setRoute('skip', 'reveal')}>查看調查紀錄並結算</button>
       </div>
     </div>
   );
@@ -211,7 +202,7 @@ export function RemedialStart() {
           <div className="card grow" style={{ padding: '12px 16px' }}><div className="small muted">學習分數（最低門檻 800）</div><div className="serif" style={{ fontSize: 28, fontWeight: 800, color: 'var(--red)' }}>{fmt(st.learning)}</div></div>
         </div>
         <p style={{ lineHeight: 1.8, color: 'var(--ink2)', marginBottom: 14 }}>盤面已全部挑戰完，但學習分數還沒到 800。完成 3 題補救題，每題都會告訴你正確答案和原因，完成後就能看到本關真相。</p>
-        <div className="row gap8" style={{ marginBottom: 14 }}><span className="small" style={{ fontWeight: 700 }}>本次複習的文法</span>{REMEDIAL.map((r) => <span key={r.topic} className="pill pill-gold">{r.topic}</span>)}</div>
+        <div className="row gap8" style={{ marginBottom: 14 }}><span className="small" style={{ fontWeight: 700 }}>本次複習的節慶知識</span>{REMEDIAL.map((r) => <span key={r.topic} className="pill pill-gold">{r.topic}</span>)}</div>
         <p className="small muted" style={{ marginBottom: 22 }}>補救題不計分、不需全部答對，答完 3 題就完成；之後不進行推理，直接揭曉。</p>
         <button className="btn btn-dark btn-block" onClick={() => A.go('remedial', { i: 0 })}>開始補救學習（3 題）</button>
       </div>
@@ -261,7 +252,7 @@ export function Remedial() {
               <div className="small" style={{ lineHeight: 1.7 }}>{ok ? `${R.opts[R.ans]} 是正確答案。${R.point}` : R.wrong[sel]}</div>
             </div>
             <div className="card" style={{ padding: '12px 16px', marginBottom: 12 }}>
-              <div className="small" style={{ color: 'var(--red)', fontWeight: 700, marginBottom: 4 }}>文法重點</div>
+              <div className="small" style={{ color: 'var(--red)', fontWeight: 700, marginBottom: 4 }}>節慶重點</div>
               <div className="small" style={{ lineHeight: 1.7 }}>{R.point}</div>
             </div>
             <div className="card" style={{ padding: '12px 16px' }}>
@@ -297,25 +288,27 @@ export function RemedialDone() {
 
 // ---------- 最終結算 ----------
 export function Final() {
-  const { s, A } = useGame();
+  const { s, A, online } = useGame();
   const r1 = s.results[1] ?? null; const r2 = s.results[2] ?? null;
   const [rec, setRec] = useState(false);
   const total = (r1?.learning ?? 0) + (r2?.learning ?? 0);
   const gameTotal = (r1?.game ?? 0) + (r2?.game ?? 0);
   const duelWins = [r1, r2].filter((r) => r?.duel?.winner === 'player').length;
+  const onlineScores = [1, 2].map((stage) => compareOnline(s.results[stage], online.remoteStages?.[stage]));
   const res = (r) => !r ? '尚無紀錄' : r.route === 'reason' ? `${r.correct ? '正確' : '錯誤'}（${r.clueCount} 線索）` : r.route === 'skip' ? '未推理' : '補救學習';
   return (
     <div className="screen">
       <div style={{ position: 'absolute', left: 0, right: 0, top: 24, textAlign: 'center' }}>
         <div className="kicker" style={{ color: 'var(--gold2)' }}>CASE CLOSED</div>
-        <div className="serif" style={{ fontSize: 40, fontWeight: 900, color: '#f3e6c8', margin: '4px 0 10px' }}>案件真相大白</div>
+        <div className="serif" style={{ fontSize: 40, fontWeight: 900, color: '#f3e6c8', margin: '4px 0 10px' }}>成果展紀錄真相大白</div>
         <div className="row gap16" style={{ justifyContent: 'center' }}>
           <span className="serif" style={{ color: '#f3e6c8', fontSize: 20, fontWeight: 700 }}>{r1 && r2 ? '星級評價' : '目前星級'}</span><Stars n={stars(total)} />
         </div>
         {s.duelMode && <div className="pill pill-red" style={{ marginTop: 8, fontSize: 16 }}>電腦 PK：{r1 && r2 ? (duelWins >= 2 ? '你獲勝！' : duelWins === 1 ? '平手' : '調查員 K 獲勝') : `目前 ${duelWins} 關領先`}（{duelWins} / 2 關）</div>}
+        {s.onlineMode && <div className="pill pill-red" style={{ marginTop: 8, fontSize: 16 }}>雙人連線：{onlineScores.includes(null) ? '等待對手完成推理' : onlineScores.filter((x) => x === 'player').length > onlineScores.filter((x) => x === 'rival').length ? '你獲勝！' : onlineScores.filter((x) => x === 'player').length < onlineScores.filter((x) => x === 'rival').length ? '對手獲勝' : '平手'}（第一關 {onlineScores[0] || '等待'}・第二關 {onlineScores[1] || '等待'}）</div>}
       </div>
       <div className="panel" style={{ position: 'absolute', left: 48, top: 190, width: 470, height: 420, padding: 24 }}>
-        <div className="kicker" style={{ marginBottom: 14 }}>真正兇手</div>
+        <div className="kicker" style={{ marginBottom: 14 }}>資料操作者</div>
         <div className="row gap16">
           <Photo label="Sophia" w={110} h={140} />
           <div><div className="serif" style={{ fontSize: 34, fontWeight: 900 }}>Sophia</div><div className="muted">研究助理</div></div>
@@ -326,8 +319,8 @@ export function Final() {
         <table className="result">
           <thead><tr><th>關卡</th><th style={{ textAlign: 'right' }}>推理結果</th><th style={{ textAlign: 'right' }}>學習分數</th><th style={{ textAlign: 'right' }}>遊戲分數</th></tr></thead>
           <tbody>
-            <tr><td>第一關｜犯案方式</td><td className="num" style={{ fontWeight: 700 }}>{res(r1)}</td><td className="num">{r1 ? fmt(r1.learning) : '—'}</td><td className="num">{r1?.game == null ? '—' : fmt(r1.game)}</td></tr>
-            <tr><td>第二關｜真正兇手</td><td className="num" style={{ fontWeight: 700 }}>{res(r2)}</td><td className="num">{r2 ? fmt(r2.learning) : '—'}</td><td className="num">{r2?.game == null ? '—' : fmt(r2.game)}</td></tr>
+            <tr><td>第一關｜改動方式</td><td className="num" style={{ fontWeight: 700 }}>{res(r1)}</td><td className="num">{r1 ? fmt(r1.learning) : '—'}</td><td className="num">{r1?.game == null ? '—' : fmt(r1.game)}</td></tr>
+            <tr><td>第二關｜資料操作者</td><td className="num" style={{ fontWeight: 700 }}>{res(r2)}</td><td className="num">{r2 ? fmt(r2.learning) : '—'}</td><td className="num">{r2?.game == null ? '—' : fmt(r2.game)}</td></tr>
             <tr><td className="serif" style={{ fontSize: 22, fontWeight: 800 }}>總計</td><td /><td className="num" style={{ fontSize: 24 }}>{fmt(total)}</td><td className="num" style={{ fontSize: 24 }}>{fmt(gameTotal)}</td></tr>
           </tbody>
         </table>
@@ -341,7 +334,7 @@ export function Final() {
       {rec && (
         <Modal width={620} onClose={() => setRec(false)}>
           <div className="modal-title">學習紀錄</div>
-          {[[1, r1, '犯案方式'], [2, r2, '真正兇手']].filter(([, r]) => r).map(([n, r, nm]) => (
+          {[[1, r1, '資料改動方式'], [2, r2, '資料操作者']].filter(([, r]) => r).map(([n, r, nm]) => (
             <div key={n} className="card" style={{ padding: '12px 16px', marginBottom: 10, fontSize: 14, lineHeight: 1.8 }}>
               <b>第{n === 1 ? '一' : '二'}關｜{nm}</b><br />
               學習分數 {fmt(r.learning)}・{res(r)}・完成 {r.done} 格・連線 {r.lines} 條<br />

@@ -34,6 +34,9 @@ input { font: inherit; }
 .deco { position: absolute; background: #e9dcc0; box-shadow: 0 6px 18px rgba(0,0,0,.45); opacity: .55; }
 .deco.polaroid { width: 150px; height: 170px; padding: 10px 10px 34px; background: #eee5d2; }
 .deco.polaroid i { display: block; width: 100%; height: 100%; background: linear-gradient(160deg, #3b3a36, #1e1d1b); }
+.deco.festival-banner { width: 210px; height: 80px; padding: 25px 12px; background: #eee0b9; border: 4px solid #a94235; color: #802f2a; text-align: center; font-family: var(--serif); font-size: 17px; font-weight: 900; letter-spacing: 3px; }
+.deco.lantern { width: 76px; height: 93px; border-radius: 38% 38% 42% 42%; background: repeating-linear-gradient(90deg, #aa352b 0 9px, #c84d38 9px 16px); border-top: 8px solid #d2ad64; border-bottom: 8px solid #d2ad64; box-shadow: inset 0 0 0 2px #8a2f24, 0 8px 18px rgba(0,0,0,.45); }
+.deco.lantern::after { content: ''; position: absolute; left: 34px; bottom: -29px; width: 8px; height: 22px; background: #d6a94d; }
 .deco.paper { width: 230px; height: 160px; background: repeating-linear-gradient(#e7dbc0 0 18px, #d9cbac 18px 19px); }
 .deco.folder { width: 300px; height: 210px; background: #b58f55; border-radius: 4px; }
 .deco.pin { width: 12px; height: 12px; border-radius: 50%; background: #a8392c; box-shadow: none; opacity: .9; }

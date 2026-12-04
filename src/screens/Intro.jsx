@@ -7,6 +7,7 @@ import { Icon, Photo, Modal } from '../components/ui.jsx';
 export function Home() {
   const { s, A } = useGame();
   const hasSave = Object.keys(s.stages).length > 0;
+  const oldSave = hasSave && s.contentVersion !== 3;
   const stage1Done = !!s.results[1];
   return (
     <div className="screen">
@@ -19,14 +20,16 @@ export function Home() {
         <button className="btn btn-ghost-light btn-sm" style={{ height: 44 }} onClick={A.logout}>登出</button>
       </div>
       <div style={{ position: 'absolute', left: 48, top: 150, width: 520 }}>
-        <div className="serif" style={{ fontSize: 50, fontWeight: 900, color: '#f3e6c8', lineHeight: 1.25, textShadow: '0 3px 10px rgba(0,0,0,.6)' }}>林教授之死<br />真相藏在 Bingo 盤中</div>
-        <p style={{ color: '#e1d2b0', fontSize: 17, margin: '20px 0 34px' }}>兩個關卡：先破解犯案方式，再找出真正兇手。</p>
+        <div className="serif" style={{ fontSize: 50, fontWeight: 900, color: '#f3e6c8', lineHeight: 1.25, textShadow: '0 3px 10px rgba(0,0,0,.6)' }}>成果展紀錄之謎<br />真相藏在 Bingo 盤中</div>
+        <p style={{ color: '#e1d2b0', fontSize: 17, margin: '20px 0 34px' }}>兩個關卡：先查改動方式，再找出操作的人。</p>
         <div className="col gap12" style={{ width: 380 }}>
-          {hasSave && <button className="btn btn-gold" onClick={A.resume}><Icon name="play" />{s.results[2] ? '查看最終結算' : '繼續調查'}</button>}
+          {hasSave && !oldSave && <button className="btn btn-gold" onClick={A.resume}><Icon name="play" />{s.results[2] ? '查看最終結算' : '繼續調查'}</button>}
+          {oldSave && <div className="pill pill-red">舊版劇情存檔與新題庫不相容；請開始新調查。</div>}
           <button className={`btn ${hasSave ? 'btn-ghost-light' : 'btn-gold'}`} onClick={() => A.newGame(false)}>
             <Icon name="play" />{hasSave ? '重新開始（清除進度）' : '開始調查（播放開場動畫）'}
           </button>
           <button className="btn btn-red" onClick={() => A.newGame(true)}><Icon name="star" />電腦 PK・雙盤競速</button>
+          <button className="btn btn-ghost-light" onClick={() => A.go('onlineLobby')}><Icon name="user" />雙人連線・建立或加入房間</button>
         </div>
       </div>
       {[1, 2].map((n) => {
@@ -38,10 +41,10 @@ export function Home() {
               <span className={`pill ${locked ? 'pill-dark' : 'pill-green'}`}>{locked ? <><Icon name="lock" size={12} />完成第一關後解鎖</> : '可進入'}</span>
             </div>
             <div className="serif" style={{ fontSize: 54, fontWeight: 900, marginTop: 22, color: n === 1 ? 'var(--ink)' : 'var(--red)' }}>{S.key}</div>
-            <div className="h2" style={{ marginTop: 4 }}>{n === 1 ? '找出犯案方式' : '找出真正兇手'}</div>
+            <div className="h2" style={{ marginTop: 4 }}>{S.name}</div>
             <p style={{ fontSize: 15, lineHeight: 1.7, color: 'var(--ink2)', marginTop: 14 }}>{S.homeDesc}</p>
             <div style={{ position: 'absolute', left: 24, right: 24, bottom: 22, borderTop: '1px solid var(--line)', paddingTop: 12, fontSize: 13, color: 'var(--muted)' }}>
-              線索：{n === 1 ? '案件現場與證據照片' : '嫌疑人與相關證據照片'}
+              線索：{n === 1 ? '教授筆記與展示標籤' : '工作人員與設備紀錄'}
             </div>
           </div>
         );
@@ -56,12 +59,9 @@ export function Prologue() {
     <div className="screen">
       <div className="panel" style={{ position: 'absolute', left: 60, top: 40, width: 1160, height: 640, padding: '30px 40px', display: 'grid', gridTemplateColumns: '640px 1fr', gap: 36 }}>
         <div className="col gap16">
-          <div className="kicker">{s.fullPreview ? 'FULL DEMO・滿分模式・開場動畫' : 'PROLOGUE・開場動畫'}</div>
+          <div className="kicker">{s.fullPreview ? 'FULL DEMO・滿分模式' : 'PROLOGUE・調查開始'}</div>
           <div className="small muted">{PROLOGUE.time}</div>
-          <video className="prologue-video" controls preload="metadata" aria-label="遊戲前導影片">
-            <source src={`${import.meta.env.BASE_URL}videos/prologue.mp4`} type="video/mp4" />
-            你的瀏覽器不支援影片播放。
-          </video>
+          <div className="card" style={{ padding: 28, minHeight: 180, background: '#34271d', color: '#f3e6c8' }}><div className="kicker" style={{ color: 'var(--gold2)' }}>展覽調查檔案</div><div className="serif" style={{ fontSize: 30, marginTop: 18 }}>原始筆記 × 展示標籤 × 民俗紀錄</div><div style={{ marginTop: 12 }}>三份紀錄不一致。先確認哪些資料被人改動。</div></div>
           <p className="pre" style={{ fontSize: 16, lineHeight: 1.85 }}>{PROLOGUE.text}</p>
           <div className="card" style={{ padding: '14px 18px', background: '#2a221b', color: '#f3e6c8', borderColor: '#2a221b' }}>
             <div className="small" style={{ color: 'var(--gold2)', fontWeight: 700, marginBottom: 6 }}>教授留下的訊息</div>
@@ -69,7 +69,7 @@ export function Prologue() {
           </div>
         </div>
         <div className="col">
-          <div className="h2" style={{ marginBottom: 16 }}>警方鎖定的四名關係人</div>
+          <div className="h2" style={{ marginBottom: 16 }}>參與成果展的四名工作人員</div>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
             {SUSPECTS.map((p) => (
               <div key={p.id} className="card" style={{ padding: 12 }}>
@@ -207,8 +207,8 @@ export function Stage2Intro() {
           </div>
           <div className="card" style={{ padding: '16px 20px', background: '#2a221b', color: '#f3e6c8', borderColor: '#2a221b' }}>
             <div className="kicker" style={{ color: 'var(--gold2)' }}>MISSION 02</div>
-            <div className="serif" style={{ fontSize: 24, fontWeight: 800, margin: '6px 0 10px' }}>找出真正兇手</div>
-            <p style={{ fontSize: 14.5, lineHeight: 1.75 }}>犯案方式已經確認：兇手從設備室啟動通風系統。<br />現在，四名關係人之中，誰有機會、也有動機？</p>
+            <div className="serif" style={{ fontSize: 24, fontWeight: 800, margin: '6px 0 10px' }}>找出展示資料的操作者</div>
+            <p style={{ fontSize: 14.5, lineHeight: 1.75 }}>展示版檔案是在閉館後被更新的。<br />現在，四名工作人員之中，誰有機會接觸設備室？</p>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginTop: 14 }}>
               {SUSPECTS.map((p) => <div key={p.id} style={{ fontSize: 14 }}><b>{p.id}</b> <span style={{ color: '#c9b48a' }}>{p.role}</span></div>)}
             </div>
