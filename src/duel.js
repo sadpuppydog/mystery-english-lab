@@ -2,22 +2,28 @@
 import { TOPICS, BOARD_LAYOUT } from './data/topics.js';
 import { EVENTS } from './data/events.js';
 import { STAGES } from './data/story.js';
-const STEP_MS = 12000;
-const BOT_REASON_STEP = 18;
+export const DIFFICULTIES = {
+  easy: { name: '入門', stepMs: 18000, reasonStep: 20, missEvery: 5, description: '對手作答較慢，較常答錯' },
+  normal: { name: '標準', stepMs: 12000, reasonStep: 18, missEvery: 7, description: '速度與答題表現均衡' },
+  hard: { name: '挑戰', stepMs: 8000, reasonStep: 16, missEvery: 13, description: '對手作答快，也較少失誤' },
+};
 const botOrder = [12, 3, 19, 7, 0, 24, 5, 16, 10, 21, 1, 14, 8, 23, 4, 17, 11, 20, 6, 15, 2, 18, 9, 13, 22];
-export const botFinishMs = BOT_REASON_STEP * STEP_MS;
+const configFor = (difficulty) => DIFFICULTIES[difficulty] || DIFFICULTIES.normal;
+export const botFinishMs = (difficulty = 'normal') => { const c = configFor(difficulty); return c.reasonStep * c.stepMs; };
 
-export function botSnapshot(startedAt, now = Date.now(), stage = 1) {
-  const steps = Math.min(25, Math.max(0, Math.floor((now - startedAt) / STEP_MS)));
+export function botSnapshot(startedAt, now = Date.now(), stage = 1, difficulty = 'normal') {
+  const config = configFor(difficulty);
+  const steps = Math.min(25, Math.max(0, Math.floor((now - startedAt) / config.stepMs)));
   const cells = Array(25).fill('open');
   let done = 0;
   let lastTopic = '';
+  const history = [];
   for (let i = 0; i < steps; i++) {
     const position = botOrder[i];
     const id = BOARD_LAYOUT[Math.floor(position / 5)][position % 5];
     const source = id.startsWith('E') ? EVENTS[id] : TOPICS[id].sets[0];
     const questions = source.qs;
-    const miss = i % 7 === 4;
+    const miss = i % config.missEvery === 4;
     const answers = questions.map((question, qi) => miss && qi === 1
       ? (Array.isArray(question.ans) ? question.ans.slice(0, -1) : (question.ans + 1) % question.opts.length)
       : question.ans);
@@ -26,16 +32,18 @@ export function botSnapshot(startedAt, now = Date.now(), stage = 1) {
       : answer === questions[qi].ans);
     cells[position] = success ? 'done' : 'fail';
     lastTopic = id.startsWith('E') ? EVENTS[id].title : TOPICS[id].zh;
+    history.push({ position, topic: lastTopic, success });
     if (success) done++;
   }
-  return { cells, challenged: steps, done, learning: done * 100, clues: Math.min(5, Math.floor(done / 3)), reasoned: steps >= BOT_REASON_STEP, lastTopic, choice: steps >= BOT_REASON_STEP ? STAGES[stage].answer : null };
+  return { cells, challenged: steps, done, learning: done * 100, clues: Math.min(5, Math.floor(done / 3)), reasoned: steps >= config.reasonStep, lastTopic, history, choice: steps >= config.reasonStep ? STAGES[stage].answer : null };
 }
 
-export function duelOutcome(stage, now = Date.now()) {
+export function duelOutcome(stage, difficulty = 'normal', now = Date.now()) {
   const playerCorrect = stage.reasoning?.correct === true;
   const playerMs = stage.reasoning?.submittedAt ? stage.reasoning.submittedAt - stage.duelStartedAt : now - stage.duelStartedAt;
-  const botMs = botFinishMs;
-  if (playerCorrect) return playerMs < botMs ? 'player' : playerMs > botMs ? 'bot' : stage.learning >= 1600 ? 'player' : 'bot';
+  const botMs = botFinishMs(difficulty);
+  const botLearning = botSnapshot(stage.duelStartedAt, stage.duelStartedAt + botMs, stage.stage, difficulty).learning;
+  if (playerCorrect) return playerMs < botMs ? 'player' : playerMs > botMs ? 'bot' : stage.learning >= botLearning ? 'player' : 'bot';
   return 'bot';
 }
 

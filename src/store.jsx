@@ -5,7 +5,7 @@ import {
 } from './game.js';
 import { EVENTS, ITEMS } from './data/events.js';
 import { STAGES } from './data/story.js';
-import { duelOutcome, botFinishMs } from './duel.js';
+import { duelOutcome, botFinishMs, botSnapshot } from './duel.js';
 import Peer from 'peerjs';
 
 const Ctx = createContext(null);
@@ -158,9 +158,9 @@ export function GameProvider({ children }) {
       connRef.current.send({ type: 'start' });
       beginOnlineMatch();
     },
-    newGame: (duel = false) => { connRef.current?.close(); peerRef.current?.destroy(); connRef.current = null; peerRef.current = null; setOnline({ status: 'idle', id: '', remote: null, remoteStages: {}, error: '' }); update((d) => {
+    newGame: (duel = false, difficulty = 'normal') => { connRef.current?.close(); peerRef.current?.destroy(); connRef.current = null; peerRef.current = null; setOnline({ status: 'idle', id: '', remote: null, remoteStages: {}, error: '' }); update((d) => {
       if (d.user && !d.user.guest) clearSave(d.user.account);
-      Object.assign(d, { stage: 1, stages: {}, results: {}, modals: [], screen: 'prologue', params: {}, duelMode: duel, onlineMode: false, contentVersion: 3 });
+      Object.assign(d, { stage: 1, stages: {}, results: {}, modals: [], screen: 'prologue', params: {}, duelMode: duel, duelDifficulty: duel ? difficulty : null, onlineMode: false, contentVersion: 3 });
     }); },
     resume: () => update((d) => {
       if (d.results[2]) { d.screen = 'final'; return; }
@@ -293,7 +293,7 @@ export function GameProvider({ children }) {
         route: S.route, correct: reasoned ? S.reasoning.correct : null,
         game: reasoned ? baseGameScore(S.clueCount) + (S.reasoning.correct ? 200 : 0) : null,
         done: doneCount(S), lines: S.lines.length, hints: S.usage.hints, ai: S.usage.ai, aiQuestions: S.usage.aiQuestions,
-        duel: d.duelMode && S.duelStartedAt ? { winner: duelOutcome(S), playerMs: S.reasoning?.submittedAt ? S.reasoning.submittedAt - S.duelStartedAt : null, botMs: botFinishMs, botLearning: 1600, botCorrect: true } : null,
+        duel: d.duelMode && S.duelStartedAt ? { winner: duelOutcome(S, d.duelDifficulty), difficulty: d.duelDifficulty || 'normal', playerMs: S.reasoning?.submittedAt ? S.reasoning.submittedAt - S.duelStartedAt : null, botMs: botFinishMs(d.duelDifficulty), botLearning: botSnapshot(S.duelStartedAt, S.duelStartedAt + botFinishMs(d.duelDifficulty), d.stage, d.duelDifficulty).learning, botCorrect: true } : null,
         onlineElapsed: d.onlineMode && S.onlineStartedAt && S.reasoning?.submittedAt ? S.reasoning.submittedAt - S.onlineStartedAt : null,
       };
       if (d.stage === 1) { d.screen = 'stage2Intro'; } else { d.screen = 'final'; }

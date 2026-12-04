@@ -3,6 +3,7 @@ import { useGame } from '../store.jsx';
 import { GAME_TITLE, GAME_SUB, PROLOGUE, SUSPECTS, STAGES, RULES } from '../data/story.js';
 import { thresholds, baseGameScore, fmt } from '../game.js';
 import { Icon, Photo, Modal, Confirm } from '../components/ui.jsx';
+import { DIFFICULTIES } from '../duel.js';
 
 export function Home() {
   const { s, A } = useGame();
@@ -54,6 +55,7 @@ export function Home() {
 export function ModeSelect() {
   const { s, A } = useGame();
   const [selected, setSelected] = useState(null);
+  const [difficulty, setDifficulty] = useState('normal');
   const [confirm, setConfirm] = useState(false);
   const hasSave = Object.keys(s.stages).length > 0;
   const modes = [
@@ -64,7 +66,7 @@ export function ModeSelect() {
   const start = () => {
     if (selected === 'online') { A.go('onlineLobby'); return; }
     if (hasSave) { setConfirm(true); return; }
-    A.newGame(selected === 'computer');
+    A.newGame(selected === 'computer', difficulty);
   };
   return <div className="screen">
     <div className="panel" style={{ position: 'absolute', left: 70, top: 62, width: 1140, height: 596, padding: '30px 38px', display: 'flex', flexDirection: 'column' }}>
@@ -81,13 +83,18 @@ export function ModeSelect() {
           <span className="small muted" style={{ marginTop: 'auto' }}>{mode.foot}</span>
         </button>)}
       </div>
+      {selected === 'computer' && <div className="row gap12" style={{ marginTop: 14, flexWrap: 'wrap' }}>
+        <b style={{ marginRight: 6 }}>電腦難度</b>
+        {Object.entries(DIFFICULTIES).map(([id, level]) => <button key={id} type="button" className={`btn btn-sm ${difficulty === id ? 'btn-red' : 'btn-line'}`} aria-pressed={difficulty === id} onClick={() => setDifficulty(id)}>{level.name}</button>)}
+        <span className="small muted">{DIFFICULTIES[difficulty].description}</span>
+      </div>}
       <div className="row gap12" style={{ marginTop: 'auto', justifyContent: 'flex-end' }}>
         <button className="btn btn-line" onClick={() => A.go('home')}>返回首頁</button>
         <button className="btn btn-red" disabled={!selected} onClick={start}>{selected === 'online' ? '前往雙人房間' : '開始遊戲'}</button>
       </div>
     </div>
     {confirm && <Confirm title="開始新的調查？" text="目前的單人進度會被清除。確定要用選擇的模式重新開始嗎？" okLabel="清除舊進度並開始" danger
-      onOk={() => { setConfirm(false); A.newGame(selected === 'computer'); }} onCancel={() => setConfirm(false)} />}
+      onOk={() => { setConfirm(false); A.newGame(selected === 'computer', difficulty); }} onCancel={() => setConfirm(false)} />}
   </div>;
 }
 

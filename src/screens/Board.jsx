@@ -10,7 +10,7 @@ import {
 import { Icon, Alert, Modal, Toast } from '../components/ui.jsx';
 import { TopBar, ProgressBar, EvidenceFolder, ClueZoom, Bag } from '../components/Panels.jsx';
 import { RulesModal } from './Intro.jsx';
-import { botSnapshot } from '../duel.js';
+import { botSnapshot, DIFFICULTIES } from '../duel.js';
 
 function cellName(id) {
   if (isEventId(id)) return { en: null, zh: `${EVENTS[id].name}・${EVENTS[id].modeLabel}` };
@@ -25,6 +25,7 @@ export default function Board() {
   const [drawing, setDrawing] = useState(false);
   const [toast, setToast] = useState(null);
   const [clock, setClock] = useState(Date.now());
+  const [rivalCell, setRivalCell] = useState(null);
   useEffect(() => {
     if (!s.duelMode || !st.duelStartedAt) return undefined;
     const timer = setInterval(() => setClock(Date.now()), 1000);
@@ -44,7 +45,7 @@ export default function Board() {
   const fullPreview = !!s.fullPreview;
 
   const numberMap = st.numberMap || {};
-  const bot = s.duelMode && st.duelStartedAt ? botSnapshot(st.duelStartedAt, clock, s.stage) : null;
+  const bot = s.duelMode && st.duelStartedAt ? botSnapshot(st.duelStartedAt, clock, s.stage, s.duelDifficulty) : null;
   const rival = bot || (s.onlineMode ? online.remoteStages?.[s.stage] : null);
 
   // ---- 抽數字動畫 ----
@@ -169,14 +170,15 @@ export default function Board() {
 
       <div className="panel side-panel">
         {s.onlineMode && online.status !== 'connected' && <div className="pill pill-red" style={{ marginBottom: 8 }}>對手連線中斷：{online.error || '等待連線'}</div>}
-        {rival && <div className="card" style={{ padding: '9px 12px', marginBottom: 10, background: '#f7e4cc' }}>
+        {rival && <button type="button" onClick={() => { setRivalCell(null); setOverlay('rival'); }} aria-label="查看對手完整進度" className="card" style={{ width: '100%', textAlign: 'left', padding: '9px 12px', marginBottom: 10, background: '#f7e4cc' }}>
           <div className="row" style={{ justifyContent: 'space-between', marginBottom: 5 }}><b>{bot ? '電腦對手・調查員 K' : `連線對手・${rival.name}`}</b><span className="pill pill-red">{bot ? bot.reasoned ? '已完成推理' : '調查中' : rival.reasoning ? '已完成推理' : '調查中'}</span></div>
           <div className="row gap12" style={{ fontSize: 12, marginBottom: 6 }}><span>完成 {bot ? bot.done : rival.cells?.filter((x) => x === 'done').length || 0}/25 格</span><span>線索 {rival.clues || 0}/5</span><span>{rival.learning || 0} 分</span></div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 2 }} aria-label="對手的獨立盤面">
             {(rival.cells || Array(25).fill('open')).map((status, i) => <span key={i} title={`第 ${i + 1} 格：${status === 'open' ? '未挑戰' : status === 'done' ? '完成' : '失敗'}`} style={{ height: 7, borderRadius: 2, background: status === 'done' ? '#66764a' : status === 'fail' ? '#b0473a' : '#d4c3a5' }} />)}
           </div>
           {bot?.lastTopic && <div className="small muted" style={{ marginTop: 4 }}>最近挑戰：{bot.lastTopic}</div>}
-        </div>}
+          <div className="small" style={{ color: 'var(--red)', fontWeight: 700, marginTop: 5 }}>點開查看完整盤面 ›</div>
+        </button>}
         <div className="side-head">
           <span className="h2" style={{ fontSize: 22 }}>{S.clueTitle}</span>
           <button className="link" onClick={() => setOverlay('folder')}>證據資料夾 ›</button>
@@ -237,6 +239,34 @@ export default function Board() {
       })()}
 
       {overlay === 'rules' && <RulesModal onClose={() => setOverlay(null)} />}
+      {overlay === 'rival' && rival && <Modal width={850} onClose={() => setOverlay(null)}>
+        <div className="row" style={{ justifyContent: 'space-between', marginBottom: 12 }}><div className="h2">{bot ? '調查員 K 的進度' : `${rival.name} 的進度`}</div><button className="btn btn-line btn-sm" onClick={() => setOverlay(null)}>返回盤面</button></div>
+        <div className="row gap12" style={{ flexWrap: 'wrap', marginBottom: 16 }}>
+          {bot && <span className="pill pill-red">難度：{(DIFFICULTIES[s.duelDifficulty] || DIFFICULTIES.normal).name}</span>}
+          <span className="pill pill-gold">已挑戰 {bot ? bot.challenged : rival.cells?.filter((v) => v === 'done' || v === 'fail').length || 0} / 25</span>
+          <span className="pill pill-green">完成 {bot ? bot.done : rival.cells?.filter((v) => v === 'done').length || 0} 格</span>
+          <span className="pill pill-gold">線索 {rival.clues || 0} / 5</span>
+          <span className="pill pill-gold">學習分數 {rival.learning || 0}</span>
+          <span className="pill pill-red">{bot ? bot.reasoned ? '已完成推理' : '尚未推理' : rival.reasoning ? '已完成推理' : '尚未推理'}</span>
+        </div>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 8 }}>
+          {(rival.cells || Array(25).fill('open')).map((status, i) => {
+            const id = BOARD_LAYOUT[Math.floor(i / 5)][i % 5];
+            return <button key={i} type="button" onClick={() => setRivalCell(i)} aria-pressed={rivalCell === i} className="card" style={{ minHeight: 62, padding: 7, border: rivalCell === i ? '2px solid var(--ink)' : '1px solid var(--line)', background: status === 'done' ? 'var(--greenbg2)' : status === 'fail' ? 'var(--redbg2)' : 'var(--card)' }}>
+              <b>{i + 1}</b><div className="small">{isEventId(id) ? EVENTS[id].name : TOPICS[id].zh}</div><div className="small muted">{status === 'done' ? '✓ 完成' : status === 'fail' ? '✕ 失敗' : '未挑戰'}</div>
+            </button>;
+          })}
+        </div>
+        <div className="card" style={{ padding: '12px 16px', marginTop: 14, minHeight: 64 }}>
+          {rivalCell === null ? bot ? `最近挑戰：${bot.lastTopic || '尚未開始'}。點選格子查看該格進度。` : '點選格子查看對手的挑戰狀態。' : (() => {
+            const item = bot?.history.find((h) => h.position === rivalCell);
+            const id = BOARD_LAYOUT[Math.floor(rivalCell / 5)][rivalCell % 5];
+            const label = isEventId(id) ? EVENTS[id].title : TOPICS[id].zh;
+            return `第 ${rivalCell + 1} 格・${label}：${item ? item.success ? '三題挑戰成功' : '挑戰失敗' : (rival.cells?.[rivalCell] === 'done' ? '已完成' : rival.cells?.[rivalCell] === 'fail' ? '挑戰失敗' : '尚未挑戰')}。`;
+          })()}
+        </div>
+        {bot && !bot.reasoned && <p className="small muted" style={{ marginTop: 10 }}>電腦約每 {(DIFFICULTIES[s.duelDifficulty] || DIFFICULTIES.normal).stepMs / 1000} 秒挑戰下一格；題目答案與推理選項在結算前不顯示。</p>}
+      </Modal>}
       {overlay === 'bag' && <Bag onClose={() => setOverlay(null)} onShop={() => A.go('shop', { from: 'board' })} />}
       {overlay === 'folder' && <EvidenceFolder onClose={() => setOverlay(null)} onZoom={(c) => setOverlay({ zoom: c })} />}
       {overlay?.zoom && <ClueZoom stage={s.stage} clue={overlay.zoom} onClose={() => setOverlay(null)} />}
