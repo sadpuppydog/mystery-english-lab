@@ -23,9 +23,10 @@ export function Home() {
         <p style={{ color: '#e1d2b0', fontSize: 17, margin: '20px 0 34px' }}>兩個關卡：先破解犯案方式，再找出真正兇手。</p>
         <div className="col gap12" style={{ width: 380 }}>
           {hasSave && <button className="btn btn-gold" onClick={A.resume}><Icon name="play" />{s.results[2] ? '查看最終結算' : '繼續調查'}</button>}
-          <button className={`btn ${hasSave ? 'btn-ghost-light' : 'btn-gold'}`} onClick={A.newGame}>
+          <button className={`btn ${hasSave ? 'btn-ghost-light' : 'btn-gold'}`} onClick={() => A.newGame(false)}>
             <Icon name="play" />{hasSave ? '重新開始（清除進度）' : '開始調查（播放開場動畫）'}
           </button>
+          <button className="btn btn-red" onClick={() => A.newGame(true)}><Icon name="star" />電腦 PK・雙盤競速</button>
         </div>
       </div>
       {[1, 2].map((n) => {
@@ -189,6 +190,7 @@ export function Stage2Intro() {
       <div className="panel" style={{ position: 'absolute', left: 60, top: 40, width: 1160, height: 640, padding: '28px 40px' }}>
         <div className="kicker">STAGE 02・WHO</div>
         <div className="h1" style={{ margin: '6px 0 22px' }}>第一關完成，準備進入第二關</div>
+        {r.duel && <div className="pill pill-red" style={{ marginBottom: 12, fontSize: 15 }}>電腦 PK 第一關：{r.duel.winner === 'player' ? '你領先調查員 K' : '調查員 K 領先'}・你的推理 {r.correct ? '正確' : '未答對'}・對手約 {Math.round(r.duel.botMs / 1000)} 秒完成推理</div>}
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1.2fr', gap: 24 }}>
           <div className="card" style={{ padding: '16px 20px' }}>
             <div className="h2" style={{ fontSize: 18, marginBottom: 6 }}>第一關成績</div>

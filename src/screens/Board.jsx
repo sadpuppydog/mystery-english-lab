@@ -10,6 +10,7 @@ import {
 import { Icon, Alert, Modal, Toast } from '../components/ui.jsx';
 import { TopBar, ProgressBar, EvidenceFolder, ClueZoom, Bag } from '../components/Panels.jsx';
 import { RulesModal } from './Intro.jsx';
+import { botSnapshot } from '../duel.js';
 
 function cellName(id) {
   if (isEventId(id)) return { en: null, zh: `${EVENTS[id].name}・${EVENTS[id].modeLabel}` };
@@ -23,6 +24,12 @@ export default function Board() {
   const [landed, setLanded] = useState(null);
   const [drawing, setDrawing] = useState(false);
   const [toast, setToast] = useState(null);
+  const [clock, setClock] = useState(Date.now());
+  useEffect(() => {
+    if (!s.duelMode || !st.duelStartedAt) return undefined;
+    const timer = setInterval(() => setClock(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, [s.duelMode, st.duelStartedAt]);
   const timers = useRef([]);
   useEffect(() => () => timers.current.forEach(clearTimeout), []);
 
@@ -37,6 +44,7 @@ export default function Board() {
   const fullPreview = !!s.fullPreview;
 
   const numberMap = st.numberMap || {};
+  const bot = s.duelMode && st.duelStartedAt ? botSnapshot(st.duelStartedAt, clock) : null;
 
   // ---- 抽數字動畫 ----
   const draw = () => {
@@ -159,6 +167,13 @@ export default function Board() {
       </div>
 
       <div className="panel side-panel">
+        {bot && <div className="card" style={{ padding: '9px 12px', marginBottom: 10, background: '#f7e4cc' }}>
+          <div className="row" style={{ justifyContent: 'space-between', marginBottom: 5 }}><b>電腦對手・調查員 K</b><span className="pill pill-red">{bot.reasoned ? '已完成推理' : '調查中'}</span></div>
+          <div className="row gap12" style={{ fontSize: 12, marginBottom: 6 }}><span>完成 {bot.done}/25 格</span><span>線索 {bot.clues}/5</span><span>{bot.learning} 分</span></div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 2 }} aria-label="電腦對手的獨立盤面">
+            {bot.cells.map((status, i) => <span key={i} title={`第 ${i + 1} 格：${status === 'open' ? '未挑戰' : status === 'done' ? '完成' : '失敗'}`} style={{ height: 7, borderRadius: 2, background: status === 'done' ? '#66764a' : status === 'fail' ? '#b0473a' : '#d4c3a5' }} />)}
+          </div>
+        </div>}
         <div className="side-head">
           <span className="h2" style={{ fontSize: 22 }}>{S.clueTitle}</span>
           <button className="link" onClick={() => setOverlay('folder')}>證據資料夾 ›</button>

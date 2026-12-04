@@ -302,6 +302,7 @@ export function Final() {
   const [rec, setRec] = useState(false);
   const total = (r1?.learning ?? 0) + (r2?.learning ?? 0);
   const gameTotal = (r1?.game ?? 0) + (r2?.game ?? 0);
+  const duelWins = [r1, r2].filter((r) => r?.duel?.winner === 'player').length;
   const res = (r) => !r ? '尚無紀錄' : r.route === 'reason' ? `${r.correct ? '正確' : '錯誤'}（${r.clueCount} 線索）` : r.route === 'skip' ? '未推理' : '補救學習';
   return (
     <div className="screen">
@@ -311,6 +312,7 @@ export function Final() {
         <div className="row gap16" style={{ justifyContent: 'center' }}>
           <span className="serif" style={{ color: '#f3e6c8', fontSize: 20, fontWeight: 700 }}>{r1 && r2 ? '星級評價' : '目前星級'}</span><Stars n={stars(total)} />
         </div>
+        {s.duelMode && <div className="pill pill-red" style={{ marginTop: 8, fontSize: 16 }}>電腦 PK：{r1 && r2 ? (duelWins >= 2 ? '你獲勝！' : duelWins === 1 ? '平手' : '調查員 K 獲勝') : `目前 ${duelWins} 關領先`}（{duelWins} / 2 關）</div>}
       </div>
       <div className="panel" style={{ position: 'absolute', left: 48, top: 190, width: 470, height: 420, padding: 24 }}>
         <div className="kicker" style={{ marginBottom: 14 }}>真正兇手</div>

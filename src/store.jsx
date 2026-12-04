@@ -5,6 +5,7 @@ import {
 } from './game.js';
 import { EVENTS, ITEMS } from './data/events.js';
 import { STAGES } from './data/story.js';
+import { duelOutcome, botFinishMs } from './duel.js';
 
 const Ctx = createContext(null);
 export const useGame = () => useContext(Ctx);
@@ -101,9 +102,9 @@ export function GameProvider({ children }) {
       }
     }),
     logout: () => setS(EMPTY),
-    newGame: () => update((d) => {
+    newGame: (duel = false) => update((d) => {
       if (d.user && !d.user.guest) clearSave(d.user.account);
-      Object.assign(d, { stage: 1, stages: {}, results: {}, modals: [], screen: 'prologue', params: {} });
+      Object.assign(d, { stage: 1, stages: {}, results: {}, modals: [], screen: 'prologue', params: {}, duelMode: duel });
     }),
     resume: () => update((d) => {
       if (d.results[2]) { d.screen = 'final'; return; }
@@ -126,6 +127,7 @@ export function GameProvider({ children }) {
     confirmNumberMap: (map) => update((d) => {
       if (!validNumberMap(map)) return;
       d.stages[d.stage].numberMap = Object.fromEntries(ALL_KEYS.map((key) => [key, Number(map[key])]));
+      if (d.duelMode && !d.stages[d.stage].duelStartedAt) d.stages[d.stage].duelStartedAt = Date.now();
       d.screen = 'board'; d.params = {};
     }),
 
@@ -222,7 +224,7 @@ export function GameProvider({ children }) {
     // ---- 推理與結算 ----
     submitReasoning: (choice) => update((d) => {
       const S = d.stages[d.stage];
-      S.reasoning = { choice, correct: choice === STAGES[d.stage].answer };
+      S.reasoning = { choice, correct: choice === STAGES[d.stage].answer, submittedAt: Date.now() };
       d.screen = 'afterReason'; d.params = {};
     }),
     setRoute: (route, screen) => update((d) => { d.stages[d.stage].route = route; d.screen = screen; d.params = {}; }),
@@ -234,6 +236,7 @@ export function GameProvider({ children }) {
         route: S.route, correct: reasoned ? S.reasoning.correct : null,
         game: reasoned ? baseGameScore(S.clueCount) + (S.reasoning.correct ? 200 : 0) : null,
         done: doneCount(S), lines: S.lines.length, hints: S.usage.hints, ai: S.usage.ai, aiQuestions: S.usage.aiQuestions,
+        duel: d.duelMode && S.duelStartedAt ? { winner: duelOutcome(S), playerMs: S.reasoning?.submittedAt ? S.reasoning.submittedAt - S.duelStartedAt : null, botMs: botFinishMs, botLearning: 1600, botCorrect: true } : null,
       };
       if (d.stage === 1) { d.screen = 'stage2Intro'; } else { d.screen = 'final'; }
       d.params = {};
