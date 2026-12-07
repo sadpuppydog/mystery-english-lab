@@ -96,18 +96,30 @@ export function AfterReason() {
 export function Reveal() {
   const { s, A } = useGame();
   const S = STAGES[s.stage]; const R = S.reveal;
+  const videoRef = useRef(null);
+  const [videoDone, setVideoDone] = useState(false);
+  const [videoError, setVideoError] = useState(false);
+  const videoPath = `${import.meta.env.BASE_URL}videos/reveal-stage${s.stage}.mp4`;
+  const skipVideo = () => { videoRef.current?.pause(); A.go('settle'); };
   return (
     <div className="screen" style={{ background: 'rgba(10,6,3,.55)' }}>
       <div style={{ position: 'absolute', left: 60, right: 60, top: 40 }}>
         <div className="kicker" style={{ color: 'var(--gold2)' }}>{R.tag}</div>
-        <div className="serif" style={{ fontSize: 34, fontWeight: 900, color: '#f3e6c8', marginTop: 6 }}>{R.title}</div>
+        <div className="serif" style={{ fontSize: 34, fontWeight: 900, color: '#f3e6c8', marginTop: 6 }}>{s.stage === 2 ? '誰改動了展示資料？' : R.title}</div>
       </div>
-      <div className="panel" style={{ position: 'absolute', left: 100, right: 100, top: 150, padding: 30 }}>
+      {videoError ? <div className="panel" style={{ position: 'absolute', left: 100, right: 100, top: 150, padding: 30 }}>
+        <p>影片載入失敗，仍可查看調查結果。</p>
         {(R.scenes || R.suspects || []).map((scene, i) => <div key={i} className="card" style={{ padding: '14px 18px', marginBottom: 12 }}><b>{scene.title || scene.name}</b><div style={{ marginTop: 5 }}>{scene.text}</div></div>)}
-      </div>
+      </div> : <video key={s.stage} ref={videoRef} className="reveal-video" controls preload="metadata"
+        aria-label={s.stage === 1 ? '第一關揭密影片' : '第二關揭密影片'}
+        onEnded={() => setVideoDone(true)} onError={() => setVideoError(true)}>
+        <source src={videoPath} type="video/mp4" />
+        你的瀏覽器不支援影片播放。
+      </video>}
       <div style={{ position: 'absolute', left: 60, right: 60, bottom: 40 }} className="row gap16">
         <span className="grow" />
-        <button className="btn btn-gold" onClick={() => A.go('settle')}>{STAGES[s.stage].label}結算</button>
+        <button className="btn btn-ghost-light btn-sm" onClick={skipVideo}>略過影片</button>
+        <button className="btn btn-gold" disabled={!videoDone && !videoError} onClick={() => A.go('settle')}>{STAGES[s.stage].label}結算</button>
       </div>
     </div>
   );

@@ -106,7 +106,10 @@ export function Prologue() {
         <div className="col gap16">
           <div className="kicker">{s.fullPreview ? 'FULL DEMO・滿分模式' : 'PROLOGUE・調查開始'}</div>
           <div className="small muted">{PROLOGUE.time}</div>
-          <div className="card" style={{ padding: 28, minHeight: 180, background: '#34271d', color: '#f3e6c8' }}><div className="kicker" style={{ color: 'var(--gold2)' }}>展覽調查檔案</div><div className="serif" style={{ fontSize: 30, marginTop: 18 }}>原始筆記 × 展示標籤 × 民俗紀錄</div><div style={{ marginTop: 12 }}>三份紀錄不一致。先確認哪些資料被人改動。</div></div>
+            <video className="prologue-video" controls preload="metadata" aria-label="開場故事影片">
+              <source src={`${import.meta.env.BASE_URL}videos/prologue.mp4`} type="video/mp4" />
+              你的瀏覽器不支援影片播放。
+            </video>
           <p className="pre" style={{ fontSize: 16, lineHeight: 1.85 }}>{PROLOGUE.text}</p>
           <div className="card" style={{ padding: '14px 18px', background: '#2a221b', color: '#f3e6c8', borderColor: '#2a221b' }}>
             <div className="small" style={{ color: 'var(--gold2)', fontWeight: 700, marginBottom: 6 }}>教授留下的訊息</div>
