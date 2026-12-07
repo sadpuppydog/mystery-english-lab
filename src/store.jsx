@@ -164,6 +164,8 @@ export function GameProvider({ children }) {
     }); },
     resume: () => update((d) => {
       if (d.results[2]) { d.screen = 'final'; return; }
+      const activeEvent = d.stages[d.stage] && ALL_KEYS.find((key) => d.stages[d.stage].cells[key]?.status === 'event');
+      if (activeEvent) { d.screen = 'event'; d.params = { key: activeEvent }; return; }
       d.screen = d.stages[d.stage] ? 'board' : 'mission';
       d.params = {};
     }),
@@ -190,14 +192,20 @@ export function GameProvider({ children }) {
 
     // ---- 抽數字 ----
     pickRandomNumber: () => {
-      const keys = openKeys(ref.current.stages[ref.current.stage]);
+      const stage = ref.current.stages[ref.current.stage];
+      if (stage.pendingDraw || ALL_KEYS.some((key) => ['progress', 'event'].includes(stage.cells[key].status))) return null;
+      const keys = openKeys(stage);
       return keys.length ? keys[Math.floor(Math.random() * keys.length)] : null;
     },
     pickRandomCell: () => {
       const keys = openKeys(ref.current.stages[ref.current.stage]);
       return keys.length ? keys[Math.floor(Math.random() * keys.length)] : null;
     },
-    recordDraw: (key) => update((d) => { const T = d.stages[d.stage]; T.drawCount += 1; T.pendingDraw = key; }),
+    recordDraw: (key) => update((d) => {
+      const T = d.stages[d.stage];
+      if (!key || T.pendingDraw || T.cells[key]?.status !== 'open' || ALL_KEYS.some((cell) => ['progress', 'event'].includes(T.cells[cell].status))) return;
+      T.drawCount += 1; T.pendingDraw = key;
+    }),
     clearDraw: () => update((d) => { delete d.stages[d.stage].pendingDraw; }),
 
     // ---- 一般格 ----
@@ -253,12 +261,27 @@ export function GameProvider({ children }) {
     declineEvent: (key) => update((d) => { const T = d.stages[d.stage]; T.cells[key] = { status: 'skip' }; delete T.pendingDraw; d.screen = 'board'; d.params = {}; }),
     startEvent: (key) => update((d) => {
       const T = d.stages[d.stage]; delete T.pendingDraw;
-      T.cells[key] = { status: 'event', q: 0 };
+      if (T.cells[key].status !== 'event') T.cells[key] = {
+        status: 'event', q: 0, deadlineAt: EVENTS[cellId(key)].mode === 'timed' ? Date.now() + 60000 : null,
+        used: {}, shieldSpent: false, gone: [],
+      };
       d.screen = 'event'; d.params = { key };
     }),
-    useItem: (item) => update((d) => { const T = d.stages[d.stage]; T.items[item] = Math.max(0, T.items[item] - 1); }),
+    useEventItem: (key, item, gone = []) => update((d) => {
+      const T = d.stages[d.stage]; const cell = T.cells[key];
+      if (cell.status !== 'event' || !T.items[item] || cell.used?.[item] || !ITEMS[item].events.includes(cellId(key))) return;
+      if (EVENTS[cellId(key)].mode === 'timed' && Date.now() >= cell.deadlineAt) return;
+      T.items[item] -= 1;
+      cell.used = { ...cell.used, [item]: true };
+      if (item === 'coffee') cell.deadlineAt += 30000;
+      if (item === 'magnifier') cell.gone = gone;
+    }),
+    retryEvent: (key) => update((d) => { const cell = d.stages[d.stage].cells[key]; if (cell.status === 'event') cell.shieldSpent = true; }),
+    nextEventQuestion: (key) => update((d) => { const cell = d.stages[d.stage].cells[key]; if (cell.status === 'event' && cell.q < 2) { cell.q += 1; cell.gone = []; } }),
     endEvent: (key, ok) => update((d) => {
       const S = d.stages[d.stage]; const id = cellId(key);
+      if (S.cells[key].status !== 'event') return;
+      if (EVENTS[id].mode === 'timed' && (!S.cells[key].deadlineAt || Date.now() >= S.cells[key].deadlineAt)) ok = false;
       if (ok) {
         S.cells[key] = { status: 'done' };
         S.learning += SCORE.event; S.coins += SCORE.eventCoin; S.notes[id] = true;

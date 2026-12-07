@@ -50,8 +50,9 @@ export default function Board() {
 
   // ---- 抽數字動畫 ----
   const draw = () => {
-    if (drawing || !open.length) return;
+    if (drawing || !open.length || pending || prog) return;
     const target = A.pickRandomNumber();
+    if (!target) return;
     setDrawing(true); setLanded(null);
     let t = 0; const steps = 14;
     for (let i = 0; i < steps; i++) {
@@ -153,8 +154,8 @@ export default function Board() {
         <div className="draw-area">
           {fullPreview ? (
             <>
-              <span className="draw-hint">滿分預覽：剩 {open.length} 個號碼未抽，只有抽中的格子可以挑戰</span>
-              <button className="draw-btn" onClick={draw} disabled={drawing || !open.length || !!pending}>
+              <span className="draw-hint">{prog ? `請先完成 ${cellLabel(prog)} 的挑戰` : `滿分預覽：剩 ${open.length} 個號碼未抽，只有抽中的格子可以挑戰`}</span>
+              <button className="draw-btn" onClick={draw} disabled={drawing || !open.length || !!pending || !!prog}>
                 <Icon name="dice" size={20} />{drawing ? '抽號碼中…' : '抽數字做題目'}
               </button>
             </>
@@ -162,8 +163,8 @@ export default function Board() {
             <button className="draw-btn" onClick={endAction.go}><Icon name="info" />{endAction.label}</button>
           ) : (
             <>
-              <span className="draw-hint">{open.length ? `剩 ${open.length} 個號碼未抽` : '號碼已全部挑戰'}</span>
-              <button className="draw-btn" onClick={draw} disabled={drawing || !open.length || !!pending}><Icon name="dice" size={20} />{drawing ? '抽號碼中…' : '抽數字'}</button>
+              <span className="draw-hint">{prog ? `請先完成 ${cellLabel(prog)} 的挑戰` : open.length ? `剩 ${open.length} 個號碼未抽` : '號碼已全部挑戰'}</span>
+              <button className="draw-btn" onClick={draw} disabled={drawing || !open.length || !!pending || !!prog}><Icon name="dice" size={20} />{drawing ? '抽號碼中…' : '抽數字'}</button>
             </>
           )}
         </div>

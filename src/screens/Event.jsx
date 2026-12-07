@@ -70,24 +70,30 @@ export function EventPlay() {
   const { s, st, A } = useGame();
   const key = s.params.key; const id = cellId(key); const ev = EVENTS[id];
   const data = eventQuestions(st, id);
-  const [qi, setQi] = useState(0);
-  const [shieldRetry, setShieldRetry] = useState(false);
-  const [shieldSpent, setShieldSpent] = useState(false);
-  const [used, setUsed] = useState({});
-  const [gone, setGone] = useState([]);
+  const eventCell = st.cells[key];
+  const qi = eventCell.q || 0;
+  const shieldSpent = !!eventCell.shieldSpent;
+  const used = eventCell.used || {};
+  const gone = eventCell.gone || [];
   const [sel, setSel] = useState(ev.mode === 'multi' ? [] : null);
-  const [time, setTime] = useState(60);
+  const [now, setNow] = useState(Date.now());
   const [pop, setPop] = useState(null);
   const [note, setNote] = useState(null);
   const q = data.qs[qi];
   const order = q.opts.map((_, i) => i);
+  const time = ev.mode === 'timed' ? Math.max(0, Math.ceil(((eventCell.deadlineAt || 0) - now) / 1000)) : 0;
 
   useEffect(() => {
     if (ev.mode !== 'timed') return;
-    if (time <= 0) { A.endEvent(key, false); return; }
-    const t = setTimeout(() => setTime((x) => x - 1), 1000);
-    return () => clearTimeout(t);
-  }, [time, ev.mode]);
+    const tick = () => {
+      const current = Date.now();
+      setNow(current);
+      if (!eventCell.deadlineAt || current >= eventCell.deadlineAt) A.endEvent(key, false);
+    };
+    tick();
+    const timer = setInterval(tick, 250);
+    return () => clearInterval(timer);
+  }, [ev.mode, eventCell.deadlineAt, key]);
 
   const toggle = (i) => {
     if (gone.includes(i)) return;
@@ -96,17 +102,17 @@ export function EventPlay() {
   };
 
   const submit = () => {
-    if (ev.mode === 'timed' && time <= 0) { A.endEvent(key, false); return; }
+    if (ev.mode === 'timed' && Date.now() >= (eventCell.deadlineAt || 0)) { A.endEvent(key, false); return; }
     if (ev.mode === 'multi' ? !sel.length : sel === null) { setPop({ alert: { title: '請先選擇答案', text: '先點選選項，再按送出。' } }); return; }
     const ok = ev.mode === 'multi'
       ? sel.length === q.ans.length && q.ans.every((a) => sel.includes(a))
       : sel === q.ans;
     if (!ok) {
-      if (used.shield && !shieldSpent) { setShieldRetry(true); setShieldSpent(true); setSel(ev.mode === 'multi' ? [] : null); setNote('防護盾牌已生效：請重新選擇同一題，倒數持續。'); return; }
+      if (used.shield && !shieldSpent) { A.retryEvent(key); setSel(ev.mode === 'multi' ? [] : null); setNote('防護盾牌已生效：請重新選擇同一題，倒數持續。'); return; }
       A.endEvent(key, false); return;
     }
     if (qi === 2) { A.endEvent(key, true); return; }
-    setQi(qi + 1); setShieldRetry(false); setGone([]); setSel(ev.mode === 'multi' ? [] : null); setNote(null);
+    A.nextEventQuestion(key); setSel(ev.mode === 'multi' ? [] : null); setNote(null);
   };
 
   const tryItem = (k) => {
@@ -118,15 +124,17 @@ export function EventPlay() {
     setPop({ confirm: k });
   };
   const applyItem = (k) => {
-    A.useItem(k); setUsed((u) => ({ ...u, [k]: true })); setPop(null);
-    if (k === 'coffee') { setTime((t) => t + 30); setNote('偵探咖啡已使用：共用倒數 +30 秒'); }
+    if (ev.mode === 'timed' && Date.now() >= (eventCell.deadlineAt || 0)) { setPop(null); A.endEvent(key, false); return; }
+    let pick = [];
     if (k === 'magnifier') {
       const wrong = q.opts.map((_, i) => i).filter((i) => (ev.mode === 'multi' ? !q.ans.includes(i) : i !== q.ans));
       const n = Math.min(2, wrong.length);
-      const pick = shuffle(wrong).slice(0, n);
-      setGone(pick); setSel((x) => (ev.mode === 'multi' ? x.filter((y) => !pick.includes(y)) : pick.includes(x) ? null : x));
+      pick = shuffle(wrong).slice(0, n);
+      setSel((x) => (ev.mode === 'multi' ? x.filter((y) => !pick.includes(y)) : pick.includes(x) ? null : x));
       setNote(`線索放大鏡已使用：排除 ${n} 個錯誤選項`);
     }
+    A.useEventItem(key, k, pick); setPop(null);
+    if (k === 'coffee') setNote('偵探咖啡已使用：共用倒數 +30 秒');
     if (k === 'shield') setNote('防護盾牌已啟用：答錯可重答同一題一次。');
   };
 
