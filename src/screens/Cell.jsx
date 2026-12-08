@@ -64,7 +64,7 @@ export function CellPlay() {
   const { s, st, A } = useGame();
   const key = s.params.key;
   const cell = st.cells[key];
-  const topicId = cellId(key); const topic = TOPICS[topicId]; const set = topicSet(st, topicId);
+  const topicId = cellId(key, st); const topic = TOPICS[topicId]; const set = topicSet(st, topicId);
   const order = cell.order || buildCellOrder(set);
   const qi = Math.min(cell.q ?? 0, 2);
   const q = cellQuestion(set, order, qi);
@@ -192,7 +192,7 @@ export function CellPlay() {
 export function CellResult() {
   const { s, st, A } = useGame();
   const key = s.params.key; const cell = st.cells[key];
-  const topic = TOPICS[cellId(key)];
+  const topic = TOPICS[cellId(key, st)];
   const ok = cell.status === 'done';
   const res = cell.results || [];
   return (
@@ -224,7 +224,7 @@ export function CellResult() {
 
 export function Review() {
   const { s, st, A } = useGame();
-  const key = s.params.key; const id = cellId(key);
+  const key = s.params.key; const id = cellId(key, st);
   const topic = TOPICS[id]; const set = topicSet(st, id);
   return (
     <div className="screen">

@@ -58,13 +58,13 @@ export default function Board() {
 
   const enterDrawn = (key) => {
     setLanded(null);
-    if (isEventId(cellId(key))) A.go('eventIntro', { key });
+    if (isEventId(cellId(key, st))) A.go('eventIntro', { key });
     else A.startCell(key);
   };
 
   const onCell = (key) => {
     if (drawing) return;
-    const c = st.cells[key]; const id = cellId(key);
+    const c = st.cells[key]; const id = cellId(key, st);
     if (fullPreview && isEventId(id)) { A.go('eventIntro', { key }); return; }
     if (fullPreview && c.status === 'open') { A.startCell(key); return; }
     if (c.status === 'done') {
@@ -107,7 +107,7 @@ export default function Board() {
         <div className="grid">
           <div />
           {COLS.map((c) => <div key={c} className="grid-col">{c}</div>)}
-          {BOARD_LAYOUT.map((row, r) => (
+          {(st.boardLayout || BOARD_LAYOUT).map((row, r) => (
             <React.Fragment key={r}>
               <div className="grid-row">{r + 1}</div>
               {row.map((id, c) => {
@@ -197,7 +197,7 @@ export default function Board() {
       </div>
 
       {showPending && !overlay && (() => {
-        const id = cellId(pending); const ev = isEventId(id); const nm = cellName(id);
+        const id = cellId(pending, st); const ev = isEventId(id); const nm = cellName(id);
         return (
           <Modal width={500}>
             <div className="center">

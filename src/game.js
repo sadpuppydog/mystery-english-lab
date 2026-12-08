@@ -21,9 +21,21 @@ export function shuffle(arr) {
 export const fmt = (n) => Number(n).toLocaleString('en-US');
 export const cellKey = (r, c) => `${r}-${c}`;
 export const cellLabel = (key) => { const [r, c] = key.split('-').map(Number); return `${COLS[c]}${r + 1}`; };
-export const cellId = (key) => { const [r, c] = key.split('-').map(Number); return BOARD_LAYOUT[r][c]; };
+export const cellId = (key, st) => { const [r, c] = key.split('-').map(Number); return (st?.boardLayout || BOARD_LAYOUT)[r][c]; };
 export const isEventId = (id) => id.startsWith('E');
 export const ALL_KEYS = BOARD_LAYOUT.flatMap((row, r) => row.map((_, c) => cellKey(r, c)));
+export function randomBoardLayout() {
+  const layout = BOARD_LAYOUT.map((row) => row.slice());
+  const eventKeys = ALL_KEYS.filter((key) => isEventId(cellId(key)));
+  const destinations = shuffle(ALL_KEYS.filter((key) => !isEventId(cellId(key)))).slice(0, eventKeys.length);
+  eventKeys.forEach((from, i) => {
+    const to = destinations[i];
+    const [fr, fc] = from.split('-').map(Number);
+    const [tr, tc] = to.split('-').map(Number);
+    [layout[fr][fc], layout[tr][tc]] = [layout[tr][tc], layout[fr][fc]];
+  });
+  return layout;
+}
 
 export function thresholds(n) {
   return Array.from({ length: n }, (_, i) => Math.round((REASON_THRESHOLD * (i + 1)) / n));
@@ -54,8 +66,8 @@ export const LINES = (() => {
   L.push({ id: 'D1', label: '右上到左下斜線', keys: [0, 1, 2, 3, 4].map((i) => cellKey(i, 4 - i)) });
   return L;
 })();
-export function lineCellNames(line) {
-  return line.keys.map((k) => { const id = cellId(k); return isEventId(id) ? EVENTS[id].name : TOPICS[id].zh; }).join('・');
+export function lineCellNames(line, st) {
+  return line.keys.map((k) => { const id = cellId(k, st); return isEventId(id) ? EVENTS[id].name : TOPICS[id].zh; }).join('・');
 }
 
 // ---------- 關卡狀態 ----------
@@ -67,7 +79,7 @@ export function newStageState(stage, clueCount, prevPick) {
   const cells = {};
   ALL_KEYS.forEach((k) => { cells[k] = { status: 'open' }; });
   return {
-    stage, clueCount, pick, cells,
+    stage, clueCount, pick, cells, boardLayout: randomBoardLayout(),
     numberMap: null,
     eventSet: stage === 1 ? 'A' : 'B',
     learning: 0, coins: 0, assist: ASSIST_START,

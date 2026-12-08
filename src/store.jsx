@@ -132,7 +132,7 @@ export function GameProvider({ children }) {
       const S = d.stages[d.stage]; const c = S.cells[key];
       delete S.pendingDraw;
       if (c.status === 'open') {
-        const set = topicSet(S, cellId(key));
+        const set = topicSet(S, cellId(key, S));
         S.cells[key] = { status: 'progress', q: 0, order: buildCellOrder(set), results: [] };
       }
       d.screen = 'cell'; d.params = { key };
@@ -185,7 +185,7 @@ export function GameProvider({ children }) {
     }),
     useItem: (item) => update((d) => { const T = d.stages[d.stage]; T.items[item] = Math.max(0, T.items[item] - 1); }),
     endEvent: (key, ok) => update((d) => {
-      const S = d.stages[d.stage]; const id = cellId(key);
+      const S = d.stages[d.stage]; const id = cellId(key, S);
       if (ok) {
         S.cells[key] = { status: 'done' };
         S.learning += SCORE.event; S.coins += SCORE.eventCoin; S.notes[id] = true;
@@ -229,5 +229,3 @@ export function GameProvider({ children }) {
 
   return <Ctx.Provider value={{ s, st, A }}>{children}</Ctx.Provider>;
 }
-
-export const isEvent = (key) => isEventId(cellId(key));

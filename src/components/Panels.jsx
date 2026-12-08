@@ -160,7 +160,7 @@ export function QueueModal() {
           <div className="serif" style={{ fontSize: 56, fontWeight: 900, color: 'var(--red)', letterSpacing: 4 }}>BINGO!</div>
           <div className="kicker" style={{ marginBottom: 10 }}>BINGO LINE {st.lines.indexOf(m.line) + 1}</div>
           <div className="h2" style={{ marginBottom: 6 }}>連線達成！</div>
-          <p style={{ color: 'var(--ink2)', marginBottom: 18 }}>{line.label}：{lineCellNames(line)}</p>
+          <p style={{ color: 'var(--ink2)', marginBottom: 18 }}>{line.label}：{lineCellNames(line, st)}</p>
           <div className="card" style={{ padding: 14, marginBottom: 14 }}>
             <div className="small muted">連線獎勵</div>
             <div className="serif" style={{ fontSize: 32, fontWeight: 900, color: 'var(--green)' }}>+150</div>
