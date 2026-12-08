@@ -23,8 +23,7 @@ export function EventIntro() {
             <div className="small" style={{ color: 'var(--red)', fontWeight: 700, marginTop: 8 }}>失敗　扣 20 金幣・此格標記為失敗格</div>
           </div>
         </div>
-        <p className="small muted">可選擇暫不挑戰；挑戰前先查看背包並購買道具。正式開始後不能返回盤面或商店。</p>
-        <button className="btn btn-line btn-block" onClick={() => A.declineEvent(key)}>暫不挑戰，返回盤面</button>
+        <p className="small muted">抽到事件格後必須完成挑戰，不能略過。先進入準備階段查看背包、購買道具；正式開始後不能返回盤面或商店。</p>
         <button className="btn btn-red btn-block" style={{ marginTop: 'auto' }} onClick={() => A.go('eventPrep', { key })}>進入準備，挑戰這一格</button>
       </div>
     </div>
@@ -70,30 +69,23 @@ export function EventPlay() {
   const { s, st, A } = useGame();
   const key = s.params.key; const id = cellId(key); const ev = EVENTS[id];
   const data = eventQuestions(st, id);
-  const eventCell = st.cells[key];
-  const qi = eventCell.q || 0;
-  const shieldSpent = !!eventCell.shieldSpent;
-  const used = eventCell.used || {};
-  const gone = eventCell.gone || [];
+  const [qi, setQi] = useState(0);
+  const [replaced, setReplaced] = useState(false); // 鑑識手套換題（只影響目前這一題）
+  const [used, setUsed] = useState({});
+  const [gone, setGone] = useState([]);
   const [sel, setSel] = useState(ev.mode === 'multi' ? [] : null);
-  const [now, setNow] = useState(Date.now());
+  const [time, setTime] = useState(60);
   const [pop, setPop] = useState(null);
   const [note, setNote] = useState(null);
-  const q = data.qs[qi];
-  const order = q.opts.map((_, i) => i);
-  const time = ev.mode === 'timed' ? Math.max(0, Math.ceil(((eventCell.deadlineAt || 0) - now) / 1000)) : 0;
+  const q = replaced ? data.spare : data.qs[qi];
+  const order = useMemo(() => shuffle(q.opts.map((_, i) => i)), [q]);
 
   useEffect(() => {
-    if (ev.mode !== 'timed') return;
-    const tick = () => {
-      const current = Date.now();
-      setNow(current);
-      if (!eventCell.deadlineAt || current >= eventCell.deadlineAt) A.endEvent(key, false);
-    };
-    tick();
-    const timer = setInterval(tick, 250);
-    return () => clearInterval(timer);
-  }, [ev.mode, eventCell.deadlineAt, key]);
+    if (ev.mode !== 'timed' || pop) return;
+    if (time <= 0) { A.endEvent(key, false); return; }
+    const t = setTimeout(() => setTime((x) => x - 1), 1000);
+    return () => clearTimeout(t);
+  }, [time, pop]);
 
   const toggle = (i) => {
     if (gone.includes(i)) return;
@@ -102,17 +94,13 @@ export function EventPlay() {
   };
 
   const submit = () => {
-    if (ev.mode === 'timed' && Date.now() >= (eventCell.deadlineAt || 0)) { A.endEvent(key, false); return; }
     if (ev.mode === 'multi' ? !sel.length : sel === null) { setPop({ alert: { title: '請先選擇答案', text: '先點選選項，再按送出。' } }); return; }
     const ok = ev.mode === 'multi'
       ? sel.length === q.ans.length && q.ans.every((a) => sel.includes(a))
       : sel === q.ans;
-    if (!ok) {
-      if (used.shield && !shieldSpent) { A.retryEvent(key); setSel(ev.mode === 'multi' ? [] : null); setNote('防護盾牌已生效：請重新選擇同一題，倒數持續。'); return; }
-      A.endEvent(key, false); return;
-    }
+    if (!ok) { A.endEvent(key, false); return; }
     if (qi === 2) { A.endEvent(key, true); return; }
-    A.nextEventQuestion(key); setSel(ev.mode === 'multi' ? [] : null); setNote(null);
+    setQi(qi + 1); setReplaced(false); setGone([]); setSel(ev.mode === 'multi' ? [] : null); setTime(60); setNote(null);
   };
 
   const tryItem = (k) => {
@@ -124,18 +112,16 @@ export function EventPlay() {
     setPop({ confirm: k });
   };
   const applyItem = (k) => {
-    if (ev.mode === 'timed' && Date.now() >= (eventCell.deadlineAt || 0)) { setPop(null); A.endEvent(key, false); return; }
-    let pick = [];
+    A.useItem(k); setUsed((u) => ({ ...u, [k]: true })); setPop(null);
+    if (k === 'coffee') { setTime((t) => t + 20); setNote('偵探咖啡已使用：本題作答時間 +20 秒'); }
     if (k === 'magnifier') {
       const wrong = q.opts.map((_, i) => i).filter((i) => (ev.mode === 'multi' ? !q.ans.includes(i) : i !== q.ans));
-      const n = Math.min(2, wrong.length);
-      pick = shuffle(wrong).slice(0, n);
-      setSel((x) => (ev.mode === 'multi' ? x.filter((y) => !pick.includes(y)) : pick.includes(x) ? null : x));
+      const n = ev.mode === 'multi' ? Math.min(2, Math.max(1, wrong.length - 1)) : 2;
+      const pick = shuffle(wrong).slice(0, n);
+      setGone(pick); setSel((x) => (ev.mode === 'multi' ? x.filter((y) => !pick.includes(y)) : pick.includes(x) ? null : x));
       setNote(`線索放大鏡已使用：排除 ${n} 個錯誤選項`);
     }
-    A.useEventItem(key, k, pick); setPop(null);
-    if (k === 'coffee') setNote('偵探咖啡已使用：共用倒數 +30 秒');
-    if (k === 'shield') setNote('防護盾牌已啟用：答錯可重答同一題一次。');
+    if (k === 'glove') { setReplaced(true); setGone([]); setSel(ev.mode === 'multi' ? [] : null); setNote('鑑識手套已使用：已換成新的一題'); if (ev.mode === 'timed') setTime(60); }
   };
 
   const mm = String(Math.floor(time / 60)).padStart(2, '0'); const ss = String(time % 60).padStart(2, '0');
@@ -152,22 +138,23 @@ export function EventPlay() {
           <Icon name="clock" size={22} style={{ color: time <= 10 ? '#ff9b88' : 'var(--gold2)' }} />
           <span className="serif" style={{ fontSize: 30, fontWeight: 800, color: time <= 10 ? '#ff9b88' : '#f6c8a8', width: 90 }}>{mm}:{ss}</span>
           <div style={{ flex: 1, height: 8, background: 'rgba(255,255,255,.12)', borderRadius: 4, overflow: 'hidden' }}>
-            <div style={{ width: `${Math.min(100, (time / (used.coffee ? 90 : 60)) * 100)}%`, height: '100%', background: '#e07f6a', transition: 'width 1s linear' }} />
+            <div style={{ width: `${Math.min(100, (time / (used.coffee ? 80 : 60)) * 100)}%`, height: '100%', background: '#e07f6a', transition: 'width 1s linear' }} />
           </div>
-          <span className="small" style={{ color: '#d8c69a' }}>三題共用倒數{used.coffee ? '（已延長 +30 秒）' : '（共 60 秒）'}</span>
+          <span className="small" style={{ color: '#d8c69a' }}>剩餘時間{used.coffee ? '（已延長 +20 秒）' : '（本題 60 秒）'}</span>
         </div>
       )}
       <div className="panel" style={{ position: 'absolute', left: 28, width: 920, top: ev.mode === 'timed' ? 150 : 86, bottom: 22, padding: '24px 30px', display: 'flex', flexDirection: 'column' }}>
         <div className="q-meta"><span>{ev.mode === 'six' ? '增加選項・6 選 1' : ev.mode === 'multi' ? '多選題' : '限時挑戰'}</span><span>{ev.instruction}</span></div>
-        {ev.mode === 'multi' && <p style={{ color: 'var(--red)', fontWeight: 700, fontSize: 14, marginBottom: 12 }}>正確答案不只一個・要全部選對才算答對</p>}
-        <div style={{ fontSize: 22, lineHeight: 1.4, marginBottom: 20 }}>{q.q}</div>
+        {ev.mode === 'multi'
+          ? <p style={{ color: 'var(--red)', fontWeight: 700, fontSize: 14, marginBottom: 12 }}>正確答案不只一個・要全部選對才算答對</p>
+          : <div className="en" style={{ fontSize: 24, lineHeight: 1.4, marginBottom: 20 }}>{q.q}</div>}
         <div style={{ display: 'grid', gridTemplateColumns: ev.mode === 'multi' ? '1fr' : '1fr 1fr', gap: '0 12px' }}>
           {order.map((oi, pos) => {
             const isSel = ev.mode === 'multi' ? sel.includes(oi) : sel === oi;
             return (
               <button key={oi} className={`opt ${isSel ? 'sel' : ''} ${gone.includes(oi) ? 'gone' : ''}`} disabled={gone.includes(oi)} onClick={() => toggle(oi)}>
                 <span className="badge-letter" style={ev.mode === 'multi' ? { background: isSel ? 'var(--ink)' : '#fff', color: isSel ? '#fff' : 'var(--ink)', border: '1.5px solid var(--ink)' } : undefined}>
-                  {'ABCDEF'[oi]}{ev.mode === 'multi' && isSel ? ' ✓' : ''}
+                  {ev.mode === 'multi' ? (isSel ? <Icon name="check" size={15} stroke={3} /> : '') : 'ABCDEF'[pos]}
                 </span>
                 <span>{q.opts[oi]}</span>
               </button>
@@ -176,14 +163,14 @@ export function EventPlay() {
         </div>
         {note && <div className="small" style={{ color: 'var(--goldd)', fontWeight: 700 }}>{note}</div>}
         <div className="q-foot">
-          {ev.mode === 'timed' && <span className="small" style={{ color: 'var(--red)', marginRight: 'auto' }}>倒數歸零即挑戰失敗；盾牌無法抵銷</span>}
-          <button className="btn btn-dark" style={{ width: 170 }} onClick={submit}>{ev.mode === 'multi' ? '確認提交' : '送出答案'}</button>
+          {ev.mode === 'timed' && <span className="small" style={{ color: 'var(--red)', marginRight: 'auto' }}>時間到仍未作答＝本題答錯，事件挑戰失敗</span>}
+          <button className="btn btn-dark" style={{ width: 170 }} onClick={submit}>送出答案</button>
         </div>
       </div>
       <div style={{ position: 'absolute', left: 966, right: 28, top: ev.mode === 'timed' ? 150 : 86 }}>
         <div className="card" style={{ padding: '14px 16px', background: '#3b3047', color: '#f3e6c8', borderColor: '#3b3047', marginBottom: 14 }}>
           <div className="small" style={{ color: '#d8c69a' }}>事件規則</div>
-          <div style={{ fontSize: 14, marginTop: 4, lineHeight: 1.6 }}>3 題全對才算成功；答錯可用已啟用的盾牌重答一次，否則扣 20 金幣。</div>
+          <div style={{ fontSize: 14, marginTop: 4, lineHeight: 1.6 }}>3 題全對才算成功；任一題答錯即挑戰失敗並扣 20 金幣。</div>
         </div>
         <div className="small light" style={{ marginBottom: 8, color: '#e8dbbd' }}>背包道具（只能用事前準備的）</div>
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
