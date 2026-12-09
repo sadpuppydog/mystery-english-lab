@@ -3,9 +3,9 @@ import { TOPICS, BOARD_LAYOUT } from './data/topics.js';
 import { EVENTS } from './data/events.js';
 import { STAGES } from './data/story.js';
 export const DIFFICULTIES = {
-  easy: { name: '入門', stepMs: 18000, reasonStep: 20, missEvery: 5, description: '對手作答較慢，較常答錯' },
-  normal: { name: '標準', stepMs: 12000, reasonStep: 18, missEvery: 7, description: '速度與答題表現均衡' },
-  hard: { name: '挑戰', stepMs: 8000, reasonStep: 16, missEvery: 13, description: '對手作答快，也較少失誤' },
+  easy: { name: '入門', stepMs: 60000, reasonStep: 20, missEvery: 5, description: '對手每分鐘挑戰一格，較常答錯' },
+  normal: { name: '標準', stepMs: 45000, reasonStep: 18, missEvery: 7, description: '對手約每 45 秒挑戰一格' },
+  hard: { name: '挑戰', stepMs: 30000, reasonStep: 16, missEvery: 13, description: '對手約每 30 秒挑戰一格，較少失誤' },
 };
 const botOrder = [12, 3, 19, 7, 0, 24, 5, 16, 10, 21, 1, 14, 8, 23, 4, 17, 11, 20, 6, 15, 2, 18, 9, 13, 22];
 const configFor = (difficulty) => DIFFICULTIES[difficulty] || DIFFICULTIES.normal;
