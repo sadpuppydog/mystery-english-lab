@@ -6,7 +6,7 @@ import { thresholds, unlockedCount, stageClues, fmt, LINES, lineCellNames } from
 import { Icon, Modal, Photo, ItemIcon } from './ui.jsx';
 
 export function TopBar({ onRules, onShop, onBag }) {
-  const { st } = useGame();
+  const { st, A } = useGame();
   return (
     <div className="topbar">
       <div className="brand">
@@ -19,6 +19,7 @@ export function TopBar({ onRules, onShop, onBag }) {
       <button className="chip chip-btn" style={{ marginLeft: 14 }} onClick={onRules}><Icon name="book" size={20} />遊戲規則</button>
       <button className="chip chip-btn" onClick={onShop}><Icon name="cart" size={20} />道具商店</button>
       <button className="chip chip-btn" onClick={onBag}><Icon name="bag" size={20} />背包</button>
+      <button className="chip chip-btn" style={{ width: 64 }} onClick={A.logout}>登出</button>
     </div>
   );
 }
@@ -128,7 +129,7 @@ export function Bag({ onClose, onShop, context = 'board' }) {
             </div>
           ))}
           <div className="row" style={{ marginTop: 10 }}>
-            <span className="small" style={{ color: 'var(--ink2)' }}><Icon name="info" size={14} style={{ verticalAlign: -2 }} /> 道具只能在事件挑戰中使用，一般文法格請改用 AI 輔助。</span>
+            <span className="small" style={{ color: 'var(--ink2)' }}><Icon name="info" size={14} style={{ verticalAlign: -2 }} /> 道具只能在事件挑戰中使用，一般題目格可使用提示或 AI 輔助。</span>
             {onShop && <button className="btn btn-dark btn-sm" style={{ marginLeft: 'auto' }} onClick={onShop}>前往道具商店</button>}
           </div>
         </>}
@@ -160,7 +161,7 @@ export function QueueModal() {
           <div className="serif" style={{ fontSize: 56, fontWeight: 900, color: 'var(--red)', letterSpacing: 4 }}>BINGO!</div>
           <div className="kicker" style={{ marginBottom: 10 }}>BINGO LINE {st.lines.indexOf(m.line) + 1}</div>
           <div className="h2" style={{ marginBottom: 6 }}>連線達成！</div>
-          <p style={{ color: 'var(--ink2)', marginBottom: 18 }}>{line.label}：{lineCellNames(line, st)}</p>
+          <p style={{ color: 'var(--ink2)', marginBottom: 18 }}>{line.label}：{lineCellNames(line)}</p>
           <div className="card" style={{ padding: 14, marginBottom: 14 }}>
             <div className="small muted">連線獎勵</div>
             <div className="serif" style={{ fontSize: 32, fontWeight: 900, color: 'var(--green)' }}>+150</div>

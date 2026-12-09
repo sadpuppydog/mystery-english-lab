@@ -21,21 +21,9 @@ export function shuffle(arr) {
 export const fmt = (n) => Number(n).toLocaleString('en-US');
 export const cellKey = (r, c) => `${r}-${c}`;
 export const cellLabel = (key) => { const [r, c] = key.split('-').map(Number); return `${COLS[c]}${r + 1}`; };
-export const cellId = (key, st) => { const [r, c] = key.split('-').map(Number); return (st?.boardLayout || BOARD_LAYOUT)[r][c]; };
+export const cellId = (key) => { const [r, c] = key.split('-').map(Number); return BOARD_LAYOUT[r][c]; };
 export const isEventId = (id) => id.startsWith('E');
 export const ALL_KEYS = BOARD_LAYOUT.flatMap((row, r) => row.map((_, c) => cellKey(r, c)));
-export function randomBoardLayout() {
-  const layout = BOARD_LAYOUT.map((row) => row.slice());
-  const eventKeys = ALL_KEYS.filter((key) => isEventId(cellId(key)));
-  const destinations = shuffle(ALL_KEYS.filter((key) => !isEventId(cellId(key)))).slice(0, eventKeys.length);
-  eventKeys.forEach((from, i) => {
-    const to = destinations[i];
-    const [fr, fc] = from.split('-').map(Number);
-    const [tr, tc] = to.split('-').map(Number);
-    [layout[fr][fc], layout[tr][tc]] = [layout[tr][tc], layout[fr][fc]];
-  });
-  return layout;
-}
 
 export function thresholds(n) {
   return Array.from({ length: n }, (_, i) => Math.round((REASON_THRESHOLD * (i + 1)) / n));
@@ -66,24 +54,24 @@ export const LINES = (() => {
   L.push({ id: 'D1', label: '右上到左下斜線', keys: [0, 1, 2, 3, 4].map((i) => cellKey(i, 4 - i)) });
   return L;
 })();
-export function lineCellNames(line, st) {
-  return line.keys.map((k) => { const id = cellId(k, st); return isEventId(id) ? EVENTS[id].name : TOPICS[id].zh; }).join('・');
+export function lineCellNames(line) {
+  return line.keys.map((k) => { const id = cellId(k); return isEventId(id) ? EVENTS[id].name : TOPICS[id].zh; }).join('・');
 }
 
 // ---------- 關卡狀態 ----------
 export function newStageState(stage, clueCount, prevPick) {
   const pick = {};
   Object.keys(TOPICS).forEach((t) => {
-    pick[t] = prevPick ? 1 - prevPick[t] : Math.round(Math.random());
+    pick[t] = 0;
   });
   const cells = {};
   ALL_KEYS.forEach((k) => { cells[k] = { status: 'open' }; });
   return {
-    stage, clueCount, pick, cells, boardLayout: randomBoardLayout(),
+    stage, clueCount, pick, cells,
     numberMap: null,
     eventSet: stage === 1 ? 'A' : 'B',
     learning: 0, coins: 0, assist: ASSIST_START,
-    items: { magnifier: 0, glove: 0, coffee: 0 },
+    items: { magnifier: 0, shield: 0, coffee: 0 },
     notes: {}, lines: [], seenClues: 0,
     reasoning: null, // { choice, correct }
     route: null,     // 'reason' | 'skip' | 'remedial'
@@ -121,6 +109,7 @@ export function afterScore(st, modals) {
 export function topicSet(st, topicId) { return TOPICS[topicId].sets[st.pick[topicId]]; }
 
 export function buildCellOrder(set) {
+  if (set.qs) return null;
   return {
     q1: shuffle([set.w, ...set.ok]),
     q2: shuffle([`${set.fix[0]} → ${set.fix[1]}`, ...set.d2]),
@@ -129,6 +118,10 @@ export function buildCellOrder(set) {
 }
 
 export function cellQuestion(set, order, qi) {
+  if (set.qs) {
+    const q = set.qs[qi];
+    return { kind: 'choice', title: '臺灣節慶與民俗', prompt: q.q, opts: q.opts, answer: q.opts[q.ans], hint: '留意題目中的日期、地點或習俗關鍵字。', explain: `正確答案：${q.opts[q.ans]}` };
+  }
   if (qi === 0) return {
     kind: 'choice', title: '選出文法錯誤的句子', prompt: '下面哪一個句子有文法錯誤？',
     opts: order.q1, answer: set.w, english: true,
@@ -148,7 +141,7 @@ export function cellQuestion(set, order, qi) {
 }
 
 // ---------- 事件題 ----------
-export function eventQuestions(st, eventId) { return EVENTS[eventId].sets[st.eventSet]; }
+export function eventQuestions(st, eventId) { return EVENTS[eventId]; }
 
 // ---------- AI 輔助（原型：預先寫好的回覆） ----------
 export const AI_MODELS = [
@@ -157,6 +150,10 @@ export const AI_MODELS = [
   { id: 'Claude', vendor: 'Anthropic', mark: 'C' },
 ];
 export function aiPresets(topic, set, qi) {
+  if (set.qs) return [
+    { q: '這題要注意什麼？', tag: '題目提示', a: '留意題目中的日期、地點、活動與習俗，再比對三個選項。' },
+    { q: '可以給我線索嗎？', tag: '關鍵字', a: '先排除與題目所述節慶或族群明顯無關的選項。' },
+  ];
   const q3 = qi === 2;
   return [
     { q: q3 ? '這題要我做什麼？' : '這題在考什麼？', tag: '文法提示',
@@ -169,6 +166,7 @@ export function aiPresets(topic, set, qi) {
   ];
 }
 export function aiFreeReply(model, text, set) {
+  if (set.qs) return `（${model}）請先找出題目中的時間、地點或習俗關鍵字，再逐一核對選項。`;
   return `（${model}）你問的是「${text}」。我先不直接給答案：${set.hint} 想一想句子裡的「${set.cue}」，再回去檢查一次選項。`;
 }
 

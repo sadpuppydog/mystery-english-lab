@@ -10,6 +10,7 @@ import {
 import { Icon, Alert, Modal, Toast } from '../components/ui.jsx';
 import { TopBar, ProgressBar, EvidenceFolder, ClueZoom, Bag } from '../components/Panels.jsx';
 import { RulesModal } from './Intro.jsx';
+import { botSnapshot, DIFFICULTIES } from '../duel.js';
 
 function cellName(id) {
   if (isEventId(id)) return { en: null, zh: `${EVENTS[id].name}・${EVENTS[id].modeLabel}` };
@@ -17,12 +18,19 @@ function cellName(id) {
 }
 
 export default function Board() {
-  const { s, st, A } = useGame();
+  const { s, st, A, online } = useGame();
   const [overlay, setOverlay] = useState(null); // rules | bag | folder | {zoom} | {alert}
   const [flash, setFlash] = useState(null);
   const [landed, setLanded] = useState(null);
   const [drawing, setDrawing] = useState(false);
   const [toast, setToast] = useState(null);
+  const [clock, setClock] = useState(Date.now());
+  const [rivalCell, setRivalCell] = useState(null);
+  useEffect(() => {
+    if (!s.duelMode || !st.duelStartedAt) return undefined;
+    const timer = setInterval(() => setClock(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, [s.duelMode, st.duelStartedAt]);
   const timers = useRef([]);
   useEffect(() => () => timers.current.forEach(clearTimeout), []);
 
@@ -37,11 +45,14 @@ export default function Board() {
   const fullPreview = !!s.fullPreview;
 
   const numberMap = st.numberMap || {};
+  const bot = s.duelMode && st.duelStartedAt ? botSnapshot(st.duelStartedAt, clock, s.stage, s.duelDifficulty) : null;
+  const rival = bot || (s.onlineMode ? online.remoteStages?.[s.stage] : null);
 
   // ---- 抽數字動畫 ----
   const draw = () => {
-    if (drawing || !open.length) return;
+    if (drawing || !open.length || pending || prog) return;
     const target = A.pickRandomNumber();
+    if (!target) return;
     setDrawing(true); setLanded(null);
     let t = 0; const steps = 14;
     for (let i = 0; i < steps; i++) {
@@ -58,15 +69,13 @@ export default function Board() {
 
   const enterDrawn = (key) => {
     setLanded(null);
-    if (isEventId(cellId(key, st))) A.go('eventIntro', { key });
+    if (isEventId(cellId(key))) A.go('eventIntro', { key });
     else A.startCell(key);
   };
 
   const onCell = (key) => {
     if (drawing) return;
-    const c = st.cells[key]; const id = cellId(key, st);
-    if (fullPreview && isEventId(id)) { A.go('eventIntro', { key }); return; }
-    if (fullPreview && c.status === 'open') { A.startCell(key); return; }
+    const c = st.cells[key]; const id = cellId(key);
     if (c.status === 'done') {
       if (isEventId(id)) setOverlay({ alert: { title: '事件已完成', text: `事件紙條已放進背包：\n「${EVENTS[id].note}」` } });
       else A.go('review', { key });
@@ -107,12 +116,13 @@ export default function Board() {
         <div className="grid">
           <div />
           {COLS.map((c) => <div key={c} className="grid-col">{c}</div>)}
-          {(st.boardLayout || BOARD_LAYOUT).map((row, r) => (
+          {BOARD_LAYOUT.map((row, r) => (
             <React.Fragment key={r}>
               <div className="grid-row">{r + 1}</div>
               {row.map((id, c) => {
                 const key = cellKey(r, c); const cell = st.cells[key]; const ev = isEventId(id);
                 const nm = cellName(id);
+                const revealed = cell.status !== 'open' || pending === key || landed === key;
                 let stateText = null;
                 if (cell.status === 'done') stateText = '✓ 已完成';
                 else if (cell.status === 'fail') stateText = '✕ 失敗';
@@ -123,10 +133,10 @@ export default function Board() {
                   flash === key ? 'flash' : '', landed === key || (showPending && pending === key) ? 'landed' : '',
                   lineKeys.has(key) ? 'in-line' : '', cell.status !== 'open' ? 'clickable' : ''].join(' ');
                 return (
-                  <button key={key} className={cls} onClick={() => onCell(key)} aria-label={`${cellLabel(key)} ${nm.zh}`}>
+                  <button key={key} className={cls} onClick={() => onCell(key)} aria-label={`${cellLabel(key)} ${revealed ? nm.zh : ev ? '事件格，尚未抽到' : '一般格，尚未抽到'}`}>
                     <span className="cell-number">{numberMap[key]}</span>
-                    {nm.en && <span className="en-name">{nm.en}</span>}
-                    <span className="zh-name">{nm.zh}</span>
+                    {revealed && nm.en && <span className="en-name">{nm.en}</span>}
+                    <span className="zh-name">{revealed ? nm.zh : ev ? '事件格・尚未抽到' : '尚未抽到'}</span>
                     {stateText && <span className="state">{stateText}</span>}
                   </button>
                 );
@@ -143,19 +153,34 @@ export default function Board() {
         </div>
         <div className="draw-area">
           {fullPreview ? (
-            <span className="pill pill-gold">滿分預覽：直接點任意格開始挑戰</span>
+            <>
+              <span className="draw-hint">{prog ? `請先完成 ${cellLabel(prog)} 的挑戰` : `滿分預覽：剩 ${open.length} 個號碼未抽，只有抽中的格子可以挑戰`}</span>
+              <button className="draw-btn" onClick={draw} disabled={drawing || !open.length || !!pending || !!prog}>
+                <Icon name="dice" size={20} />{drawing ? '抽號碼中…' : '抽數字做題目'}
+              </button>
+            </>
           ) : endAction ? (
             <button className="draw-btn" onClick={endAction.go}><Icon name="info" />{endAction.label}</button>
           ) : (
             <>
-              <span className="draw-hint">{open.length ? `剩 ${open.length} 個號碼未抽` : '號碼已全部挑戰'}</span>
-              <button className="draw-btn" onClick={draw} disabled={drawing || !open.length || !!pending}><Icon name="dice" size={20} />{drawing ? '抽號碼中…' : '抽數字'}</button>
+              <span className="draw-hint">{prog ? `請先完成 ${cellLabel(prog)} 的挑戰` : open.length ? `剩 ${open.length} 個號碼未抽` : '號碼已全部挑戰'}</span>
+              <button className="draw-btn" onClick={draw} disabled={drawing || !open.length || !!pending || !!prog}><Icon name="dice" size={20} />{drawing ? '抽號碼中…' : '抽數字'}</button>
             </>
           )}
         </div>
       </div>
 
       <div className="panel side-panel">
+        {s.onlineMode && online.status !== 'connected' && <div className="pill pill-red" style={{ marginBottom: 8 }}>對手連線中斷：{online.error || '等待連線'}</div>}
+        {rival && <button type="button" onClick={() => { setRivalCell(null); setOverlay('rival'); }} aria-label="查看對手完整進度" className="card" style={{ width: '100%', textAlign: 'left', padding: '9px 12px', marginBottom: 10, background: '#f7e4cc' }}>
+          <div className="row" style={{ justifyContent: 'space-between', marginBottom: 5 }}><b>{bot ? '電腦對手・調查員 K' : `連線對手・${rival.name}`}</b><span className="pill pill-red">{bot ? bot.reasoned ? '已完成推理' : '調查中' : rival.reasoning ? '已完成推理' : '調查中'}</span></div>
+          <div className="row gap12" style={{ fontSize: 12, marginBottom: 6 }}><span>完成 {bot ? bot.done : rival.cells?.filter((x) => x === 'done').length || 0}/25 格</span><span>線索 {rival.clues || 0}/5</span><span>{rival.learning || 0} 分</span></div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 2 }} aria-label="對手的獨立盤面">
+            {(rival.cells || Array(25).fill('open')).map((status, i) => <span key={i} title={`第 ${i + 1} 格：${status === 'open' ? '未挑戰' : status === 'done' ? '完成' : '失敗'}`} style={{ height: 7, borderRadius: 2, background: status === 'done' ? '#66764a' : status === 'fail' ? '#b0473a' : '#d4c3a5' }} />)}
+          </div>
+          {bot?.lastTopic && <div className="small muted" style={{ marginTop: 4 }}>最近挑戰：{bot.lastTopic}</div>}
+          <div className="small" style={{ color: 'var(--red)', fontWeight: 700, marginTop: 5 }}>點開查看完整盤面 ›</div>
+        </button>}
         <div className="side-head">
           <span className="h2" style={{ fontSize: 22 }}>{S.clueTitle}</span>
           <button className="link" onClick={() => setOverlay('folder')}>證據資料夾 ›</button>
@@ -197,7 +222,7 @@ export default function Board() {
       </div>
 
       {showPending && !overlay && (() => {
-        const id = cellId(pending, st); const ev = isEventId(id); const nm = cellName(id);
+        const id = cellId(pending); const ev = isEventId(id); const nm = cellName(id);
         return (
           <Modal width={500}>
             <div className="center">
@@ -216,6 +241,35 @@ export default function Board() {
       })()}
 
       {overlay === 'rules' && <RulesModal onClose={() => setOverlay(null)} />}
+      {overlay === 'rival' && rival && <Modal width={850} onClose={() => setOverlay(null)}>
+        <div className="row" style={{ justifyContent: 'space-between', marginBottom: 12 }}><div className="h2">{bot ? '調查員 K 的進度' : `${rival.name} 的進度`}</div><button className="btn btn-line btn-sm" onClick={() => setOverlay(null)}>返回盤面</button></div>
+        <div className="row gap12" style={{ flexWrap: 'wrap', marginBottom: 16 }}>
+          {bot && <span className="pill pill-red">難度：{(DIFFICULTIES[s.duelDifficulty] || DIFFICULTIES.normal).name}</span>}
+          <span className="pill pill-gold">已挑戰 {bot ? bot.challenged : rival.cells?.filter((v) => v === 'done' || v === 'fail').length || 0} / 25</span>
+          <span className="pill pill-green">完成 {bot ? bot.done : rival.cells?.filter((v) => v === 'done').length || 0} 格</span>
+          <span className="pill pill-gold">線索 {rival.clues || 0} / 5</span>
+          <span className="pill pill-gold">學習分數 {rival.learning || 0}</span>
+          <span className="pill pill-red">{bot ? bot.reasoned ? '已完成推理' : '尚未推理' : rival.reasoning ? '已完成推理' : '尚未推理'}</span>
+        </div>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 8 }}>
+          {(rival.cells || Array(25).fill('open')).map((status, i) => {
+            const id = BOARD_LAYOUT[Math.floor(i / 5)][i % 5];
+            return <button key={i} type="button" onClick={() => setRivalCell(i)} aria-pressed={rivalCell === i} className="card" style={{ minHeight: 62, padding: 7, border: rivalCell === i ? '2px solid var(--ink)' : '1px solid var(--line)', background: status === 'done' ? 'var(--greenbg2)' : status === 'fail' ? 'var(--redbg2)' : 'var(--card)' }}>
+              <b>{i + 1}</b><div className="small">{status === 'open' ? isEventId(id) ? '事件格' : '一般格' : isEventId(id) ? EVENTS[id].name : TOPICS[id].zh}</div><div className="small muted">{status === 'done' ? '✓ 完成' : status === 'fail' ? '✕ 失敗' : '未挑戰'}</div>
+            </button>;
+          })}
+        </div>
+        <div className="card" style={{ padding: '12px 16px', marginTop: 14, minHeight: 64 }}>
+          {rivalCell === null ? bot ? `最近挑戰：${bot.lastTopic || '尚未開始'}。點選格子查看該格進度。` : '點選格子查看對手的挑戰狀態。' : (() => {
+            const item = bot?.history.find((h) => h.position === rivalCell);
+            const id = BOARD_LAYOUT[Math.floor(rivalCell / 5)][rivalCell % 5];
+            const status = rival.cells?.[rivalCell];
+            const label = status === 'open' ? isEventId(id) ? '事件格' : '一般格' : isEventId(id) ? EVENTS[id].title : TOPICS[id].zh;
+            return `第 ${rivalCell + 1} 格・${label}：${item ? item.success ? '三題挑戰成功' : '挑戰失敗' : (rival.cells?.[rivalCell] === 'done' ? '已完成' : rival.cells?.[rivalCell] === 'fail' ? '挑戰失敗' : '尚未挑戰')}。`;
+          })()}
+        </div>
+        {bot && !bot.reasoned && <p className="small muted" style={{ marginTop: 10 }}>電腦約每 {(DIFFICULTIES[s.duelDifficulty] || DIFFICULTIES.normal).stepMs / 1000} 秒挑戰下一格；題目答案與推理選項在結算前不顯示。</p>}
+      </Modal>}
       {overlay === 'bag' && <Bag onClose={() => setOverlay(null)} onShop={() => A.go('shop', { from: 'board' })} />}
       {overlay === 'folder' && <EvidenceFolder onClose={() => setOverlay(null)} onZoom={(c) => setOverlay({ zoom: c })} />}
       {overlay?.zoom && <ClueZoom stage={s.stage} clue={overlay.zoom} onClose={() => setOverlay(null)} />}

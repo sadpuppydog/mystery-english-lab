@@ -38,7 +38,7 @@ export default function AIPanel({ topic, set, q, qi, qkey, onClose }) {
           </button>
         ))}
       </div>
-      <p className="small muted" style={{ marginBottom: 18, lineHeight: 1.7 }}>你可以問：文法提示・關鍵字說明・句型解析・相似例句<br />系統會記錄使用的 AI、提問次數，作為學習分析。事件格不開放 AI。</p>
+      <p className="small muted" style={{ marginBottom: 18, lineHeight: 1.7 }}>你可以詢問題目提示或關鍵字。系統會記錄提問次數；事件格不開放 AI。</p>
       <div className="row gap12">
         <button className="btn btn-line grow" onClick={onClose}>先不用</button>
         <button className="btn btn-dark grow" onClick={start}>使用 {model} 開始提問</button>
