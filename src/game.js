@@ -110,9 +110,29 @@ export function afterScore(st, modals) {
 }
 
 // ---------- 一般格題目 ----------
-export function topicSet(st, topicId) { const set = TOPICS[topicId].sets[st.pick[topicId]];
+export function upgradeQuestions(st) {
+  if (st.questionIndex) return;
+  st.questionIndex = {};
+  for (const key of ALL_KEYS) {
+    const id = cellId(key, st);
+    if (isEventId(id)) continue;
+    const cell = st.cells[key];
+    const count = TOPICS[id].sets[0].qs.length;
+    st.questionIndex[id] = cell.status === 'open'
+      ? Math.floor(Math.random() * count)
+      : Math.min(cell.q ?? 0, count - 1);
+    if (cell.status === 'progress') {
+      cell.q = 0;
+      cell.results = [];
+    }
+  }
+}
+
+export function topicSet(st, topicId) {
+  const set = TOPICS[topicId].sets[st.pick[topicId]];
   const index = st.questionIndex?.[topicId];
-  return index == null ? set : { ...set, qs: [set.qs[index]] }; }
+  return { ...set, qs: [set.qs[index ?? 0]] };
+}
 
 export function buildCellOrder(set) {
   if (set.qs) return null;

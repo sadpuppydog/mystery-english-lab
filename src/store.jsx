@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
 import {
-  newStageState, buildCellOrder, topicSet, afterScore, cellId, isEventId, openKeys, ALL_KEYS, shuffle,
+  newStageState, upgradeQuestions, buildCellOrder, topicSet, afterScore, cellId, isEventId, openKeys, ALL_KEYS, shuffle,
   SCORE, HINT_COST, AI_COST, baseGameScore, doneCount, loadSave, writeSave, clearSave,
 } from './game.js';
 import { EVENTS, ITEMS } from './data/events.js';
@@ -139,6 +139,7 @@ export function GameProvider({ children }) {
       const saved = user.guest ? null : loadSave(user.account);
       if (saved && saved.stages && Object.keys(saved.stages).length) {
         Object.values(saved.stages).forEach((stage) => {
+          upgradeQuestions(stage);
           if (!validNumberMap(stage.numberMap)) stage.numberMap = makeNumberMap();
         });
         Object.assign(d, saved, { user, modals: [], screen: 'home', params: {} });

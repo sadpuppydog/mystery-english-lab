@@ -232,7 +232,7 @@ export default function Board() {
               <div className="h2" style={{ margin: '4px 0 6px' }}>{ev ? `${EVENTS[id].name}・${EVENTS[id].title}` : nm.zh}</div>
               {nm.en && <div className="en muted" style={{ fontSize: 17 }}>{nm.en}</div>}
               <p className="small" style={{ color: 'var(--ink2)', margin: '16px 0 22px' }}>
-                {ev ? '抽到事件格！必須完成這一格的事件挑戰，完成前不能抽下一個號碼。' : '完成本格的答題挑戰後，才能抽下一個號碼。'}
+                {ev ? '特殊事件格共有 3 題，完成挑戰後才能繼續抽號。' : '一般格只需回答 1 題，答對即可完成這一格。'}
               </p>
               <button className={`btn btn-block ${ev ? 'btn-red' : 'btn-dark'}`} onClick={() => enterDrawn(pending)}>{ev ? '開始事件挑戰' : '開始這格題目'}</button>
             </div>
