@@ -1,6 +1,6 @@
 export { TOPICS } from './festivals.js';
 
-// 22 格一般題目與 3 格特殊事件；盤面位置固定，號碼由玩家自行安排。
+// 22 格一般題目與 3 格特殊事件；每關洗牌，號碼由玩家自行安排。
 export const BOARD_LAYOUT = [
   ['f1', 'f2', 'f3', 'f4', 'f5'],
   ['f6', 'f7', 'f8', 'f9', 'f10'],

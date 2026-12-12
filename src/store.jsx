@@ -108,6 +108,7 @@ export function GameProvider({ children }) {
     const stage = s.stages[s.stage];
     connRef.current.send({ type: 'progress', value: {
       stage: s.stage, screen: s.screen, name: s.user?.name || '對手',
+      layout: stage?.layout,
       cells: stage ? ALL_KEYS.map((key) => stage.cells[key]?.status || 'open') : null,
       learning: stage?.learning || 0, clues: stage?.seenClues || 0,
       reasoning: stage?.reasoning ? { correct: stage.reasoning.correct, elapsed: stage.reasoning.submittedAt - (stage.onlineStartedAt || stage.reasoning.submittedAt) } : null,
@@ -213,17 +214,18 @@ export function GameProvider({ children }) {
       const S = d.stages[d.stage]; const c = S.cells[key];
       delete S.pendingDraw;
       if (c.status === 'open') {
-        const set = topicSet(S, cellId(key));
+        const set = topicSet(S, cellId(key, S));
         S.cells[key] = { status: 'progress', q: 0, order: buildCellOrder(set), results: [] };
       }
       d.screen = 'cell'; d.params = { key };
     }),
     answerCell: (key, correct) => update((d) => {
       const S = d.stages[d.stage]; const c = S.cells[key];
+      if (c.status !== 'progress') return;
       c.results.push(correct);
       if (!correct) { c.status = 'fail'; c.failedAt = c.q; return; }
       c.q += 1;
-      if (c.q >= 3) {
+      if (c.q >= topicSet(S, cellId(key, S)).qs.length) {
         c.status = 'done';
         S.learning += SCORE.cell; S.coins += SCORE.cellCoin;
         const modals = []; afterScore(S, modals); c.newModals = modals;
@@ -262,15 +264,15 @@ export function GameProvider({ children }) {
     startEvent: (key) => update((d) => {
       const T = d.stages[d.stage]; delete T.pendingDraw;
       if (T.cells[key].status !== 'event') T.cells[key] = {
-        status: 'event', q: 0, deadlineAt: EVENTS[cellId(key)].mode === 'timed' ? Date.now() + 60000 : null,
+        status: 'event', q: 0, deadlineAt: EVENTS[cellId(key, T)].mode === 'timed' ? Date.now() + 60000 : null,
         used: {}, shieldSpent: false, gone: [],
       };
       d.screen = 'event'; d.params = { key };
     }),
     useEventItem: (key, item, gone = []) => update((d) => {
       const T = d.stages[d.stage]; const cell = T.cells[key];
-      if (cell.status !== 'event' || !T.items[item] || cell.used?.[item] || !ITEMS[item].events.includes(cellId(key))) return;
-      if (EVENTS[cellId(key)].mode === 'timed' && Date.now() >= cell.deadlineAt) return;
+      if (cell.status !== 'event' || !T.items[item] || cell.used?.[item] || !ITEMS[item].events.includes(cellId(key, T))) return;
+      if (EVENTS[cellId(key, T)].mode === 'timed' && Date.now() >= cell.deadlineAt) return;
       T.items[item] -= 1;
       cell.used = { ...cell.used, [item]: true };
       if (item === 'coffee') cell.deadlineAt += 30000;
@@ -279,7 +281,7 @@ export function GameProvider({ children }) {
     retryEvent: (key) => update((d) => { const cell = d.stages[d.stage].cells[key]; if (cell.status === 'event') cell.shieldSpent = true; }),
     nextEventQuestion: (key) => update((d) => { const cell = d.stages[d.stage].cells[key]; if (cell.status === 'event' && cell.q < 2) { cell.q += 1; cell.gone = []; } }),
     endEvent: (key, ok) => update((d) => {
-      const S = d.stages[d.stage]; const id = cellId(key);
+      const S = d.stages[d.stage]; const id = cellId(key, S);
       if (S.cells[key].status !== 'event') return;
       if (EVENTS[id].mode === 'timed' && (!S.cells[key].deadlineAt || Date.now() >= S.cells[key].deadlineAt)) ok = false;
       if (ok) {
@@ -316,7 +318,7 @@ export function GameProvider({ children }) {
         route: S.route, correct: reasoned ? S.reasoning.correct : null,
         game: reasoned ? baseGameScore(S.clueCount) + (S.reasoning.correct ? 200 : 0) : null,
         done: doneCount(S), lines: S.lines.length, hints: S.usage.hints, ai: S.usage.ai, aiQuestions: S.usage.aiQuestions,
-        duel: d.duelMode && S.duelStartedAt ? { winner: duelOutcome(S, d.duelDifficulty), difficulty: d.duelDifficulty || 'normal', playerMs: S.reasoning?.submittedAt ? S.reasoning.submittedAt - S.duelStartedAt : null, botMs: botFinishMs(d.duelDifficulty), botLearning: botSnapshot(S.duelStartedAt, S.duelStartedAt + botFinishMs(d.duelDifficulty), d.stage, d.duelDifficulty).learning, botCorrect: true } : null,
+        duel: d.duelMode && S.duelStartedAt ? { winner: duelOutcome(S, d.duelDifficulty), difficulty: d.duelDifficulty || 'normal', playerMs: S.reasoning?.submittedAt ? S.reasoning.submittedAt - S.duelStartedAt : null, botMs: botFinishMs(d.duelDifficulty), botLearning: botSnapshot(S.duelStartedAt, S.duelStartedAt + botFinishMs(d.duelDifficulty), d.stage, d.duelDifficulty, S).learning, botCorrect: true } : null,
         onlineElapsed: d.onlineMode && S.onlineStartedAt && S.reasoning?.submittedAt ? S.reasoning.submittedAt - S.onlineStartedAt : null,
       };
       if (d.stage === 1) { d.screen = 'stage2Intro'; } else { d.screen = 'final'; }
@@ -328,4 +330,4 @@ export function GameProvider({ children }) {
   return <Ctx.Provider value={{ s, st, A, online }}>{children}</Ctx.Provider>;
 }
 
-export const isEvent = (key) => isEventId(cellId(key));
+export const isEvent = (key, st) => isEventId(cellId(key, st));

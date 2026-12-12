@@ -72,7 +72,7 @@ export function ModeSelect() {
     <div className="panel" style={{ position: 'absolute', left: 70, top: 62, width: 1140, height: 596, padding: '30px 38px', display: 'flex', flexDirection: 'column' }}>
       <div className="kicker">GAME MODE・遊戲模式</div>
       <div className="h1" style={{ margin: '7px 0 6px' }}>這次想怎麼調查？</div>
-      <p style={{ color: 'var(--ink2)', marginBottom: 24 }}>三種模式使用相同的 75 題與兩關故事；雙人模式各自擁有一張 Bingo 盤面。</p>
+      <p style={{ color: 'var(--ink2)', marginBottom: 24 }}>每關有 22 個單題一般格與 3 個隨機分布的三題事件格；雙人模式各自擁有一張 Bingo 盤面。</p>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 16 }}>
         {modes.map((mode) => <button key={mode.id} type="button" onClick={() => setSelected(mode.id)} aria-pressed={selected === mode.id}
           className="card" style={{ height: 292, textAlign: 'left', padding: '22px 20px', display: 'flex', flexDirection: 'column', border: selected === mode.id ? '3px solid var(--red)' : '1px solid var(--line)', background: selected === mode.id ? '#fff4e4' : 'var(--card)' }}>

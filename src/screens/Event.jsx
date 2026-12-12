@@ -5,8 +5,8 @@ import { cellId, cellLabel, eventQuestions, shuffle, SCORE } from '../game.js';
 import { Icon, Modal, Alert, Confirm, ItemIcon } from '../components/ui.jsx';
 
 export function EventIntro() {
-  const { s, A } = useGame();
-  const key = s.params.key; const ev = EVENTS[cellId(key)];
+  const { s, st, A } = useGame();
+  const key = s.params.key; const ev = EVENTS[cellId(key, st)];
   return (
     <div className="screen">
       <div className="panel" style={{ position: 'absolute', left: 190, top: 60, width: 900, height: 600, padding: '30px 44px', display: 'flex', flexDirection: 'column' }}>
@@ -33,7 +33,7 @@ export function EventIntro() {
 
 export function EventPrep() {
   const { s, st, A } = useGame();
-  const key = s.params.key; const id = cellId(key); const ev = EVENTS[id];
+  const key = s.params.key; const id = cellId(key, st); const ev = EVENTS[id];
   return (
     <div className="screen">
       <div className="panel" style={{ position: 'absolute', left: 190, top: 50, width: 900, height: 620, padding: '28px 44px', display: 'flex', flexDirection: 'column' }}>
@@ -68,7 +68,7 @@ export function EventPrep() {
 
 export function EventPlay() {
   const { s, st, A } = useGame();
-  const key = s.params.key; const id = cellId(key); const ev = EVENTS[id];
+  const key = s.params.key; const id = cellId(key, st); const ev = EVENTS[id];
   const data = eventQuestions(st, id);
   const eventCell = st.cells[key];
   const qi = eventCell.q || 0;
@@ -207,8 +207,8 @@ export function EventPlay() {
 }
 
 export function EventResult() {
-  const { s, A } = useGame();
-  const { key, ok } = s.params; const ev = EVENTS[cellId(key)];
+  const { s, st, A } = useGame();
+  const { key, ok } = s.params; const ev = EVENTS[cellId(key, st)];
   return (
     <div className="screen">
       <div className="panel" style={{ position: 'absolute', left: 290, top: 80, width: 700, padding: '32px 44px 34px', textAlign: 'center' }}>

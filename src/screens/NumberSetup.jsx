@@ -52,7 +52,7 @@ export default function NumberSetup() {
         <div className="number-grid">
           <div />
           {COLS.map((c) => <div key={c} className="number-grid-label">{c}</div>)}
-          {BOARD_LAYOUT.map((row, r) => (
+          {(st.layout ?? BOARD_LAYOUT).map((row, r) => (
             <React.Fragment key={r}>
               <div className="number-grid-label">{r + 1}</div>
               {row.map((id, c) => {

@@ -21,7 +21,7 @@ export function shuffle(arr) {
 export const fmt = (n) => Number(n).toLocaleString('en-US');
 export const cellKey = (r, c) => `${r}-${c}`;
 export const cellLabel = (key) => { const [r, c] = key.split('-').map(Number); return `${COLS[c]}${r + 1}`; };
-export const cellId = (key) => { const [r, c] = key.split('-').map(Number); return BOARD_LAYOUT[r][c]; };
+export const cellId = (key, st) => { const [r, c] = key.split('-').map(Number); return (st?.layout ?? BOARD_LAYOUT)[r][c]; };
 export const isEventId = (id) => id.startsWith('E');
 export const ALL_KEYS = BOARD_LAYOUT.flatMap((row, r) => row.map((_, c) => cellKey(r, c)));
 
@@ -54,8 +54,8 @@ export const LINES = (() => {
   L.push({ id: 'D1', label: '右上到左下斜線', keys: [0, 1, 2, 3, 4].map((i) => cellKey(i, 4 - i)) });
   return L;
 })();
-export function lineCellNames(line) {
-  return line.keys.map((k) => { const id = cellId(k); return isEventId(id) ? EVENTS[id].name : TOPICS[id].zh; }).join('・');
+export function lineCellNames(line, st) {
+  return line.keys.map((k) => { const id = cellId(k, st); return isEventId(id) ? EVENTS[id].name : TOPICS[id].zh; }).join('・');
 }
 
 // ---------- 關卡狀態 ----------
@@ -64,10 +64,14 @@ export function newStageState(stage, clueCount, prevPick) {
   Object.keys(TOPICS).forEach((t) => {
     pick[t] = 0;
   });
+  const pool = shuffle(BOARD_LAYOUT.flat());
+  const layout = BOARD_LAYOUT.map(() => pool.splice(0, 5));
+  const questionIndex = Object.fromEntries(Object.entries(TOPICS).map(([id, topic]) =>
+    [id, Math.floor(Math.random() * topic.sets[0].qs.length)]));
   const cells = {};
   ALL_KEYS.forEach((k) => { cells[k] = { status: 'open' }; });
   return {
-    stage, clueCount, pick, cells,
+    stage, clueCount, pick, cells, layout, questionIndex,
     numberMap: null,
     eventSet: stage === 1 ? 'A' : 'B',
     learning: 0, coins: 0, assist: ASSIST_START,
@@ -106,7 +110,9 @@ export function afterScore(st, modals) {
 }
 
 // ---------- 一般格題目 ----------
-export function topicSet(st, topicId) { return TOPICS[topicId].sets[st.pick[topicId]]; }
+export function topicSet(st, topicId) { const set = TOPICS[topicId].sets[st.pick[topicId]];
+  const index = st.questionIndex?.[topicId];
+  return index == null ? set : { ...set, qs: [set.qs[index]] }; }
 
 export function buildCellOrder(set) {
   if (set.qs) return null;

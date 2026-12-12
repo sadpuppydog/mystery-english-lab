@@ -5,10 +5,10 @@ import { cellId, cellLabel, topicSet, cellQuestion, buildCellOrder, SCORE } from
 import { Icon, Modal, Alert, Confirm } from '../components/ui.jsx';
 import AIPanel from '../components/AIPanel.jsx';
 
-function Steps({ cur, results }) {
+function Steps({ cur, results, total }) {
   return (
     <div className="steps">
-      {[0, 1, 2].map((i) => (
+      {Array.from({ length: total }, (_, i) => i).map((i) => (
         <React.Fragment key={i}>
           {i > 0 && <span className="step-line" />}
           <span className={`step ${results[i] === true ? 'ok' : results[i] === false ? 'bad' : i === cur ? 'on' : ''}`}>
@@ -64,9 +64,9 @@ export function CellPlay() {
   const { s, st, A } = useGame();
   const key = s.params.key;
   const cell = st.cells[key];
-  const topicId = cellId(key); const topic = TOPICS[topicId]; const set = topicSet(st, topicId);
+  const topicId = cellId(key, st); const topic = TOPICS[topicId]; const set = topicSet(st, topicId);
   const order = cell.order || buildCellOrder(set);
-  const qi = Math.min(cell.q ?? 0, 2);
+  const qi = Math.min(cell.q ?? 0, set.qs.length - 1);
   const q = cellQuestion(set, order, qi);
   const qkey = `${s.stage}:${key}:${qi}`;
   const [sel, setSel] = useState(null);
@@ -89,7 +89,7 @@ export function CellPlay() {
   };
 
   const next = () => {
-    if (!fb.ok || fb.qi === 2) { A.finishCell(key); return; }
+    if (!fb.ok || fb.qi === set.qs.length - 1) { A.finishCell(key); return; }
     setFb(null); setSel(null); setSlots([null, null]);
   };
 
@@ -111,14 +111,14 @@ export function CellPlay() {
       <div className="q-top">
         <button className="btn btn-ghost-light btn-sm" onClick={() => setPop({ save: true })} disabled={!!fb}><Icon name="back" size={16} />返回盤面（保存進度）</button>
         <span className="title">{cellLabel(key)}｜{topic.zh}</span>
-        <Steps cur={qi} results={shownResults} />
+        <Steps total={set.qs.length} cur={qi} results={shownResults} />
         <div className="chip" style={{ height: 40 }}><span className="chip-label">協助分數</span><b style={{ fontSize: 17 }}>{st.assist}</b></div>
         <button className="btn btn-ghost-light btn-sm" onClick={askHint}><Icon name="sparkle" size={16} />提示</button>
         <button className="btn btn-ghost-light btn-sm" onClick={() => setAi(true)}><Icon name="sparkle" size={16} />AI 輔助</button>
       </div>
 
       <div className="panel q-panel">
-        <div className="q-meta"><span>QUESTION {qi + 1} / 3</span><span>{q.title}</span></div>
+        <div className="q-meta"><span>QUESTION {qi + 1} / {set.qs.length}</span><span>{q.title}</span></div>
         {q.kind === 'choice' ? <>
           <div className="q-box">
             <div className="lbl">題目</div>
@@ -142,7 +142,7 @@ export function CellPlay() {
             <div className={`fb-head ${fb.ok ? 'ok' : 'bad'}`}>
               <Icon name={fb.ok ? 'check' : 'x'} size={26} stroke={3} />
               <span className="big">{fb.ok ? '答對了' : '答錯了'}</span>
-              <span style={{ marginLeft: 'auto', opacity: .9 }}>{topic.zh}・第 {fb.qi + 1} / 3 題</span>
+              <span style={{ marginLeft: 'auto', opacity: .9 }}>{topic.zh}・第 {fb.qi + 1} / {set.qs.length} 題</span>
             </div>
             <div className="fb-body">
               {fb.ok ? <>
@@ -152,7 +152,7 @@ export function CellPlay() {
                 </div>
                 <p style={{ fontSize: 15.5, lineHeight: 1.75 }}>{fb.q.explain}</p>
               </> : <>
-                <p style={{ fontSize: 15.5, lineHeight: 1.75 }}>很可惜，這題答錯了。<br />任一題答錯，本格即判定失敗，失敗格不能重新挑戰。</p>
+                <p style={{ fontSize: 15.5, lineHeight: 1.75 }}>很可惜，這題答錯了。<br />本格挑戰失敗，失敗格不能重新挑戰。</p>
                 <div className="card" style={{ padding: '12px 16px', marginTop: 14 }}>
                   <div className="small muted" style={{ marginBottom: 4 }}>正確答案</div>
                   <div className="en" style={{ fontSize: 17 }}>{fb.q.kind === 'reason' ? `因為有 ${fb.q.answer[0]}，所以要使用 ${fb.q.answer[1]}` : fb.q.answer}</div>
@@ -160,7 +160,7 @@ export function CellPlay() {
                 </div>
               </>}
               <div className="row" style={{ justifyContent: 'flex-end', marginTop: 20 }}>
-                <button className="btn btn-dark" onClick={next}>{!fb.ok ? '查看本格結果' : fb.qi === 2 ? '本格完成，查看結果' : `下一題（${fb.qi + 2} / 3）`}</button>
+                <button className="btn btn-dark" onClick={next}>{!fb.ok ? '查看本格結果' : fb.qi === set.qs.length - 1 ? '本格完成，查看結果' : `下一題（${fb.qi + 2} / ${set.qs.length}）`}</button>
               </div>
             </div>
           </div>
@@ -175,7 +175,7 @@ export function CellPlay() {
       {pop?.save && (
         <Modal width={520} onClose={() => setPop(null)}>
           <div className="modal-title">先回到 Bingo 盤面？</div>
-          <div className="card" style={{ padding: '10px 14px', marginBottom: 14 }}><b>{topic.zh}</b>　<span className="pill pill-gold">作答中 {qi}/3</span></div>
+          <div className="card" style={{ padding: '10px 14px', marginBottom: 14 }}><b>{topic.zh}</b>　<span className="pill pill-gold">作答中 {qi + 1}/{set.qs.length}</span></div>
           <p style={{ fontSize: 14.5, lineHeight: 1.8, color: 'var(--ink2)', marginBottom: 20 }}>
             這格會標記為「作答中」，下次會從第 {qi + 1} 題繼續。<br />・已答對的題目會保留<br />・關卡結算時仍是「作答中」的格子，視為未挑戰
           </p>
@@ -192,7 +192,7 @@ export function CellPlay() {
 export function CellResult() {
   const { s, st, A } = useGame();
   const key = s.params.key; const cell = st.cells[key];
-  const topic = TOPICS[cellId(key)];
+  const topic = TOPICS[cellId(key, st)];
   const ok = cell.status === 'done';
   const res = cell.results || [];
   return (
@@ -201,7 +201,7 @@ export function CellResult() {
         <div className="kicker">——— {s.stage === 1 ? 'Bingo 1' : 'Bingo 2'}・一般題目格・{cellLabel(key)} {topic.zh} ———</div>
         <div className="serif" style={{ fontSize: 40, fontWeight: 900, margin: '14px 0 6px', color: ok ? 'var(--green)' : 'var(--red)' }}>{ok ? '格子完成' : '挑戰失敗'}</div>
         <div className="row gap12" style={{ justifyContent: 'center', margin: '18px 0' }}>
-          {[0, 1, 2].map((i) => (
+          {cell.results.map((_, i) => (
             <div key={i} className="card" style={{ width: 150, padding: '12px 0', background: res[i] === true ? 'var(--greenbg2)' : res[i] === false ? 'var(--redbg2)' : 'var(--card)' }}>
               <div className="serif" style={{ fontWeight: 800 }}>第 {i + 1} 題</div>
               <div className="small" style={{ fontWeight: 700, color: res[i] === true ? 'var(--green)' : res[i] === false ? 'var(--red)' : 'var(--muted)' }}>{res[i] === true ? '答對' : res[i] === false ? '答錯' : '未作答'}</div>
@@ -214,7 +214,7 @@ export function CellResult() {
             <div className="card" style={{ padding: '12px 26px' }}><div className="small muted">金幣</div><div className="serif" style={{ fontSize: 28, fontWeight: 900, color: 'var(--goldd)' }}>+{SCORE.cellCoin}</div></div>
           </div>
         ) : (
-          <p style={{ fontSize: 15, color: 'var(--ink2)', marginBottom: 20 }}>3 題需全部答對才算完成此格。任一題答錯即結束本格，此格已標記為失敗格，不能重新挑戰。</p>
+          <p style={{ fontSize: 15, color: 'var(--ink2)', marginBottom: 20 }}>本題答錯，此格已標記為失敗格，不能重新挑戰。</p>
         )}
         <button className="btn btn-dark" style={{ width: 260 }} onClick={A.backToBoard}>返回 Bingo 盤</button>
       </div>
@@ -224,17 +224,17 @@ export function CellResult() {
 
 export function Review() {
   const { s, st, A } = useGame();
-  const key = s.params.key; const id = cellId(key);
+  const key = s.params.key; const id = cellId(key, st);
   const topic = TOPICS[id]; const set = topicSet(st, id);
   return (
     <div className="screen">
       <div className="q-top">
         <button className="btn btn-ghost-light btn-sm" onClick={() => A.go('board')}><Icon name="back" size={16} />返回盤面</button>
         <span className="title">{cellLabel(key)}｜{topic.zh}</span>
-        <span className="pill pill-green" style={{ marginLeft: 'auto' }}>已完成・回顧本格三題</span>
+        <span className="pill pill-green" style={{ marginLeft: 'auto' }}>已完成・回顧本格題目</span>
       </div>
       <div className="panel q-panel">
-        <div className="q-meta"><span>REVIEW・題目回顧</span><span>三題皆已答對</span></div>
+        <div className="q-meta"><span>REVIEW・題目回顧</span><span>已答對</span></div>
         {set.qs.map((q, i) => (
           <div key={i} className="card row gap16" style={{ padding: '14px 18px', marginBottom: 12 }}>
             <span className="badge-letter" style={{ background: 'var(--green)' }}>{i + 1}</span>
