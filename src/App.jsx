@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { GameProvider, useGame } from './store.jsx';
 import { Stage, Background } from './components/ui.jsx';
 import { QueueModal } from './components/Panels.jsx';
@@ -12,6 +12,7 @@ import { EventIntro, EventPrep, EventPlay, EventResult, Shop } from './screens/E
 import { TOPICS } from './data/topics.js';
 import { EVENTS } from './data/events.js';
 import { Reasoning, AfterReason, Reveal, Settle, Direct, RemedialStart, Remedial, RemedialDone, Final } from './screens/Ending.jsx';
+import { getLanguage, setLanguage } from './i18n.js';
 
 const SCREENS = {
   login: Auth, register: Auth, forgot: Auth,
@@ -43,5 +44,27 @@ function Router() {
 }
 
 export default function App() {
-  return <GameProvider><Router /></GameProvider>;
+  const [language, selectLanguage] = useState(getLanguage);
+
+  useEffect(() => {
+    document.documentElement.lang = language;
+    document.title = language === 'en' ? 'The English Lab Mystery' : '英語實驗室密室命案';
+  }, [language]);
+
+  function toggleLanguage() {
+    const next = language === 'en' ? 'zh-Hant' : 'en';
+    setLanguage(next);
+    selectLanguage(next);
+  }
+
+  return (
+    <GameProvider>
+      <Router />
+      <button type="button" className="language-toggle" onClick={toggleLanguage}>
+        <span lang={language === 'en' ? 'zh-Hant' : 'en'}>
+          {language === 'en' ? '中文' : 'English'}
+        </span>
+      </button>
+    </GameProvider>
+  );
 }

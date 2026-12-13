@@ -46,6 +46,21 @@ input { font: inherit; }
 .deco.lens { width: 92px; height: 92px; border: 5px solid #8a7856; border-radius: 50%; background: transparent; opacity: .42; }
 .deco.lens::after { content: ''; position: absolute; width: 58px; height: 7px; background: #8a7856; right: -45px; bottom: -20px; transform: rotate(43deg); transform-origin: left center; border-radius: 4px; }
 .screen { position: absolute; inset: 0; }
+.language-toggle {
+  position: fixed;
+  z-index: 100;
+  right: max(8px, env(safe-area-inset-right));
+  top: max(8px, env(safe-area-inset-top));
+  border: 1px solid #a98d5c;
+  border-radius: 999px;
+  background: #302820;
+  color: #fff4dc;
+  padding: 5px 10px;
+  font: 600 13px/1.35 system-ui, sans-serif;
+  cursor: pointer;
+}
+html[lang="en"] .q-panel { overflow-y: auto; }
+html[lang="en"] .q-box .txt.zh { font-family: var(--en); }
 
 /* ---------- 登入首頁：依 Figma 1280×720 原型 ---------- */
 .auth-title { font-size: 60px; font-weight: 900; color: #f1e2bd; line-height: 1.14; letter-spacing: 1px; text-shadow: 0 3px 10px rgba(0,0,0,.6); }
@@ -200,12 +215,6 @@ input { font: inherit; }
 /* ---------- 作答頁 ---------- */
 .q-top { position: absolute; left: 28px; right: 28px; top: 22px; height: 46px; display: flex; align-items: center; gap: 12px; }
 .q-top .title { font-family: var(--serif); font-weight: 800; font-size: 22px; color: #f3e6c8; margin-left: 6px; }
-.steps { display: flex; align-items: center; gap: 8px; margin: 0 auto; }
-.step { width: 30px; height: 30px; border-radius: 50%; border: 1.5px solid #8a7656; color: #c9b48a; display: flex; align-items: center; justify-content: center; font-weight: 700; font-family: var(--serif); }
-.step.on { background: var(--gold2); color: var(--ink); border-color: var(--gold2); }
-.step.ok { background: var(--green); color: #fff; border-color: var(--green); }
-.step.bad { background: var(--red); color: #fff; border-color: var(--red); }
-.step-line { width: 22px; height: 1.5px; background: #8a7656; }
 .q-panel { position: absolute; left: 28px; right: 28px; top: 86px; bottom: 22px; padding: 26px 34px; display: flex; flex-direction: column; }
 .q-meta { display: flex; justify-content: space-between; font-size: 12.5px; color: var(--ink2); letter-spacing: 1px; margin-bottom: 14px; }
 .q-box { background: var(--dark); color: #f3e6c8; border-radius: 4px; padding: 16px 20px 18px; margin-bottom: 14px; }
@@ -279,3 +288,5 @@ table.result .num { text-align: right; font-family: var(--serif); }
 .scroll { overflow-y: auto; }
 .scroll::-webkit-scrollbar { width: 8px; }
 .scroll::-webkit-scrollbar-thumb { background: #c8b48b; border-radius: 4px; }
+
+.reveal-summary { position: absolute; inset: 140px 60px 120px; overflow-y: auto; padding: 24px 30px; }

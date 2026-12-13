@@ -5,6 +5,7 @@ import { stageClues, unlockedCount, baseGameScore, challengedCount, fmt, stars }
 import { Icon, Modal, Photo, Stars, Alert } from '../components/ui.jsx';
 import { ClueZoom } from '../components/Panels.jsx';
 import { compareOnline } from '../duel.js';
+import { getLanguage } from '../i18n.js';
 
 // ---------- 推理 ----------
 export function Reasoning() {
@@ -99,6 +100,9 @@ export function Reveal() {
   const videoRef = useRef(null);
   const [videoDone, setVideoDone] = useState(false);
   const [videoError, setVideoError] = useState(false);
+  const [showSummary, setShowSummary] = useState(false);
+  const english = getLanguage() === 'en';
+  const readingSummary = english && showSummary;
   const videoPath = `${import.meta.env.BASE_URL}videos/reveal-stage${s.stage}.mp4`;
   const skipVideo = () => { videoRef.current?.pause(); A.go('settle'); };
   return (
@@ -107,19 +111,24 @@ export function Reveal() {
         <div className="kicker" style={{ color: 'var(--gold2)' }}>{R.tag}</div>
         <div className="serif" style={{ fontSize: 34, fontWeight: 900, color: '#f3e6c8', marginTop: 6 }}>{s.stage === 2 ? '誰是真正的兇手？' : R.title}</div>
       </div>
-      {videoError ? <div className="panel" style={{ position: 'absolute', left: 100, right: 100, top: 150, padding: 30 }}>
-        <p>影片載入失敗，仍可查看調查結果。</p>
+      {(videoError || readingSummary) && <div className="panel reveal-summary">
+        {readingSummary ? <h2>Case Reveal Summary</h2> : <p>影片載入失敗，仍可查看調查結果。</p>}
         {(R.scenes || R.suspects || []).map((scene, i) => <div key={i} className="card" style={{ padding: '14px 18px', marginBottom: 12 }}><b>{scene.title || scene.name}</b><div style={{ marginTop: 5 }}>{scene.text}</div></div>)}
-      </div> : <video key={s.stage} ref={videoRef} className="reveal-video" controls preload="metadata"
+      </div>}
+      {!videoError && <video key={s.stage} ref={videoRef} className="reveal-video" hidden={readingSummary} controls preload="metadata"
         aria-label={s.stage === 1 ? '第一關揭密影片' : '第二關揭密影片'}
         onEnded={() => setVideoDone(true)} onError={() => setVideoError(true)}>
         <source src={videoPath} type="video/mp4" />
         你的瀏覽器不支援影片播放。
       </video>}
       <div style={{ position: 'absolute', left: 60, right: 60, bottom: 40 }} className="row gap16">
+        {english && !videoError && <button className="btn btn-ghost-light btn-sm" onClick={() => {
+          videoRef.current?.pause();
+          setShowSummary(!showSummary);
+        }}>{readingSummary ? 'Show Video' : 'Read English Summary'}</button>}
         <span className="grow" />
         <button className="btn btn-ghost-light btn-sm" onClick={skipVideo}>略過影片</button>
-        <button className="btn btn-gold" disabled={!videoDone && !videoError} onClick={() => A.go('settle')}>{STAGES[s.stage].label}結算</button>
+        <button className="btn btn-gold" disabled={!videoDone && !videoError && !readingSummary} onClick={() => A.go('settle')}>{STAGES[s.stage].label}結算</button>
       </div>
     </div>
   );

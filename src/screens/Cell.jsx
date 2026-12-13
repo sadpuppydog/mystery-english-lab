@@ -4,21 +4,6 @@ import { TOPICS } from '../data/topics.js';
 import { cellId, cellLabel, topicSet, cellQuestion, buildCellOrder, HINT_COST, hintUnlocked, SCORE } from '../game.js';
 import { Icon, Modal, Alert, Confirm } from '../components/ui.jsx';
 
-function Steps({ cur, results, total }) {
-  return (
-    <div className="steps">
-      {Array.from({ length: total }, (_, i) => i).map((i) => (
-        <React.Fragment key={i}>
-          {i > 0 && <span className="step-line" />}
-          <span className={`step ${results[i] === true ? 'ok' : results[i] === false ? 'bad' : i === cur ? 'on' : ''}`}>
-            {results[i] === true ? <Icon name="check" size={15} stroke={3} /> : results[i] === false ? <Icon name="x" size={14} stroke={3} /> : i + 1}
-          </span>
-        </React.Fragment>
-      ))}
-    </div>
-  );
-}
-
 // 文法推理：拖曳或點選卡片放進兩個空格
 function ReasonQuestion({ q, value, setValue, onWarn }) {
   const [over, setOver] = useState(null);
@@ -101,21 +86,17 @@ export function CellPlay() {
     setPop({ hint: true });
   };
 
-  const results = cell.results || [];
-  const shownResults = fb ? results : results.slice(0, qi);
-
   return (
     <div className="screen">
       <div className="q-top">
         <button className="btn btn-ghost-light btn-sm" onClick={() => setPop({ save: true })} disabled={!!fb}><Icon name="back" size={16} />返回盤面（保存進度）</button>
         <span className="title">{cellLabel(key)}｜{fb ? topic.zh : '一般題目格'}</span>
-        <Steps total={set.qs.length} cur={qi} results={shownResults} />
         <div className="chip" style={{ height: 40 }}><span className="chip-label">金幣</span><b style={{ fontSize: 17 }}>{st.coins}</b></div>
         <button className="btn btn-ghost-light btn-sm" onClick={askHint} disabled={!!fb && !unlocked}><Icon name="sparkle" size={16} />{unlocked ? '重看提示' : '提示'}</button>
       </div>
 
       <div className="panel q-panel">
-        <div className="q-meta"><span>QUESTION {qi + 1} / {set.qs.length}</span><span>{q.title}</span></div>
+        <div className="q-meta"><span>{q.title}</span></div>
         {q.kind === 'choice' ? <>
           <div className="q-box">
             <div className="lbl">題目</div>
@@ -139,7 +120,7 @@ export function CellPlay() {
             <div className={`fb-head ${fb.ok ? 'ok' : 'bad'}`}>
               <Icon name={fb.ok ? 'check' : 'x'} size={26} stroke={3} />
               <span className="big">{fb.ok ? '答對了' : '答錯了'}</span>
-              <span style={{ marginLeft: 'auto', opacity: .9 }}>{topic.zh}・第 {fb.qi + 1} / {set.qs.length} 題</span>
+              <span style={{ marginLeft: 'auto', opacity: .9 }}>{topic.zh}</span>
             </div>
             <div className="fb-body">
               {fb.ok ? <>
