@@ -108,7 +108,7 @@ input { font: inherit; }
 .chip svg { color: var(--gold2); }
 
 /* ---------- 進度條 ---------- */
-.progress { position: absolute; left: 28px; right: 230px; top: 92px; height: 60px; }
+.progress { position: absolute; inset-inline: 56px; top: 92px; height: 60px; }
 .progress-track { position: absolute; left: 0; right: 0; top: 16px; height: 6px; background: rgba(0,0,0,.45); border-radius: 3px; }
 .progress-fill { position: absolute; left: 0; top: 0; bottom: 0; background: var(--gold); border-radius: 3px; transition: width .6s ease; }
 .progress-node { position: absolute; top: 3px; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 6px; }
