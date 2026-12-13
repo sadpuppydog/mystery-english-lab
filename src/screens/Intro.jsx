@@ -70,7 +70,7 @@ export function ModeSelect() {
   };
   return <div className="screen">
     <div className="panel" style={{ position: 'absolute', left: 70, top: 62, width: 1140, height: 596, padding: '30px 38px', display: 'flex', flexDirection: 'column' }}>
-      <div className="kicker">GAME MODE・遊戲模式</div>
+      <div className="kicker">{s.fullPreview ? 'FULL DEMO・滿分模式' : 'GAME MODE・遊戲模式'}</div>
       <div className="h1" style={{ margin: '7px 0 6px' }}>這次想怎麼調查？</div>
       <p style={{ color: 'var(--ink2)', marginBottom: 24 }}>每關有 22 個單題一般格與 3 個隨機分布的三題事件格；雙人模式各自擁有一張 Bingo 盤面。</p>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 16 }}>
@@ -89,7 +89,7 @@ export function ModeSelect() {
         <span className="small muted">{DIFFICULTIES[difficulty].description}</span>
       </div>}
       <div className="row gap12" style={{ marginTop: 'auto', justifyContent: 'flex-end' }}>
-        <button className="btn btn-line" onClick={() => A.go('home')}>返回首頁</button>
+        <button className="btn btn-line" onClick={() => A.go(s.fullPreview ? 'login' : 'home')}>返回首頁</button>
         <button className="btn btn-red" disabled={!selected} onClick={start}>{selected === 'online' ? '前往雙人房間' : '開始遊戲'}</button>
       </div>
     </div>
@@ -106,8 +106,7 @@ export function Prologue() {
         <div className="col gap16">
           <div className="kicker">{s.fullPreview ? 'FULL DEMO・滿分模式' : 'PROLOGUE・調查開始'}</div>
           <div className="small muted">{PROLOGUE.time}</div>
-            <video className="prologue-video" controls preload="metadata" aria-label="開場故事影片">
-              <source src={`${import.meta.env.BASE_URL}videos/prologue.mp4`} type="video/mp4" />
+            <video className="prologue-video" src={`${import.meta.env.BASE_URL}videos/prologue.mp4`} controls playsInline preload="metadata" aria-label="開場故事影片">
               你的瀏覽器不支援影片播放。
             </video>
           <p className="pre" style={{ fontSize: 16, lineHeight: 1.85 }}>{PROLOGUE.text}</p>

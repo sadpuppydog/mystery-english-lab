@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useGame } from '../store.jsx';
 
 export default function OnlineLobby() {
-  const { A, online } = useGame();
+  const { s, A, online } = useGame();
   const [room, setRoom] = useState('');
   const [copied, setCopied] = useState(false);
   return <div className="screen">
@@ -25,7 +25,7 @@ export default function OnlineLobby() {
       </div>
       <div className="card" style={{ padding: '12px 16px', marginTop: 16 }}>連線狀態：{online.status === 'connected' ? '已連上朋友，可以開始' : online.status === 'waiting' ? '等朋友加入中' : online.status === 'connecting' ? '連線中' : online.status === 'disconnected' ? '對手離線' : '尚未連線'}{online.error && `・${online.error}`}</div>
       <div className="row gap12" style={{ justifyContent: 'flex-end', marginTop: 18 }}>
-        <button className="btn btn-line" onClick={() => A.go('home')}>返回首頁</button>
+        <button className="btn btn-line" onClick={() => A.go(s.fullPreview ? 'modeSelect' : 'home')}>{s.fullPreview ? '返回遊戲模式' : '返回首頁'}</button>
         <button className="btn btn-red" disabled={online.status !== 'connected'} onClick={A.startOnline}>開始雙人對戰</button>
       </div>
       <p className="small muted" style={{ marginTop: 14 }}>雙方須保持頁面開啟。部分校園或公司網路可能阻擋瀏覽器直連；斷線時目前無法恢復同一場對戰。</p>

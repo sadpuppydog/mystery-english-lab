@@ -115,10 +115,9 @@ export function Reveal() {
         {readingSummary ? <h2>Case Reveal Summary</h2> : <p>影片載入失敗，仍可查看調查結果。</p>}
         {(R.scenes || R.suspects || []).map((scene, i) => <div key={i} className="card" style={{ padding: '14px 18px', marginBottom: 12 }}><b>{scene.title || scene.name}</b><div style={{ marginTop: 5 }}>{scene.text}</div></div>)}
       </div>}
-      {!videoError && <video key={s.stage} ref={videoRef} className="reveal-video" hidden={readingSummary} controls preload="metadata"
+      {!videoError && <video key={s.stage} ref={videoRef} className="reveal-video" src={videoPath} hidden={readingSummary} controls playsInline preload="metadata"
         aria-label={s.stage === 1 ? '第一關揭密影片' : '第二關揭密影片'}
         onEnded={() => setVideoDone(true)} onError={() => setVideoError(true)}>
-        <source src={videoPath} type="video/mp4" />
         你的瀏覽器不支援影片播放。
       </video>}
       <div style={{ position: 'absolute', left: 60, right: 60, bottom: 40 }} className="row gap16">

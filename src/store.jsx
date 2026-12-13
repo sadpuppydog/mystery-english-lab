@@ -56,11 +56,10 @@ export function GameProvider({ children }) {
     if (preview === 'full') {
       return {
         ...EMPTY,
-        screen: startFullDemo ? 'prologue' : 'login',
+        screen: startFullDemo ? 'modeSelect' : 'login',
         stage: stageNumber,
         fullPreview: true,
         user: { account: 'full-preview', name: '滿分預覽', guest: true },
-        stages: { 1: makePreviewStage(1, true), 2: makePreviewStage(2, true) },
       };
     }
     return { ...EMPTY, screen: 'board', stage: stageNumber, user: { account: 'clue-preview', name: '訪客', guest: true }, stages: { [stageNumber]: makePreviewStage(stageNumber) } };
@@ -76,8 +75,14 @@ export function GameProvider({ children }) {
   const update = (fn) => setS((prev) => { const d = structuredClone(prev); fn(d); return d; });
   const st = s.stages[s.stage];
 
-  const beginOnlineMatch = () => {
-    setS((prev) => ({ ...EMPTY, user: prev.user, screen: 'mission', onlineMode: true, stage: 1 }));
+  const beginOnlineMatch = (fullPreview) => {
+    setS((prev) => prev.screen === 'onlineLobby' ? {
+      ...EMPTY,
+      user: prev.user,
+      screen: fullPreview ? 'prologue' : 'mission',
+      onlineMode: true,
+      fullPreview,
+    } : prev);
   };
   const attachConnection = (conn) => {
     connRef.current?.close();
@@ -85,7 +90,7 @@ export function GameProvider({ children }) {
     conn.on('open', () => { setOnline((v) => ({ ...v, status: 'connected', error: '' })); setS((prev) => ({ ...prev })); });
     conn.on('data', (message) => {
       if (!message || typeof message !== 'object') return;
-      if (message.type === 'start') beginOnlineMatch();
+      if (message.type === 'start') beginOnlineMatch(message.fullPreview === true);
       if (message.type === 'progress' && message.value && [1, 2].includes(message.value.stage)) {
         setOnline((v) => ({ ...v, remote: message.value, remoteStages: { ...v.remoteStages, [message.value.stage]: message.value } }));
       }
@@ -157,12 +162,13 @@ export function GameProvider({ children }) {
     },
     startOnline: () => {
       if (!connRef.current?.open) return;
-      connRef.current.send({ type: 'start' });
-      beginOnlineMatch();
+      const fullPreview = !!s.fullPreview;
+      connRef.current.send({ type: 'start', fullPreview });
+      beginOnlineMatch(fullPreview);
     },
     newGame: (duel = false, difficulty = 'normal') => { connRef.current?.close(); peerRef.current?.destroy(); connRef.current = null; peerRef.current = null; setOnline({ status: 'idle', id: '', remote: null, remoteStages: {}, error: '' }); update((d) => {
       if (d.user && !d.user.guest) clearSave(d.user.account);
-      Object.assign(d, { stage: 1, stages: {}, results: {}, modals: [], screen: 'prologue', params: {}, duelMode: duel, duelDifficulty: duel ? difficulty : null, onlineMode: false, contentVersion: CONTENT_VERSION });
+      Object.assign(d, { stage: d.fullPreview ? d.stage : 1, stages: {}, results: {}, modals: [], screen: 'prologue', params: {}, duelMode: duel, duelDifficulty: duel ? difficulty : null, onlineMode: false, contentVersion: CONTENT_VERSION });
     }); },
     resume: () => update((d) => {
       if (d.results[2]) { d.screen = 'final'; return; }
@@ -177,6 +183,8 @@ export function GameProvider({ children }) {
       if (d.fullPreview) {
         // 滿分 Demo 經過開場與任務頁後，仍保留全部線索、紙條、道具與滿分資源。
         d.stages[d.stage] = makePreviewStage(d.stage, true);
+        const otherStage = d.stage === 1 ? 2 : 1;
+        d.stages[otherStage] ??= makePreviewStage(otherStage, true);
       } else {
         const prev = d.stage === 2 && d.stages[1] ? d.stages[1].pick : null;
         d.stages[d.stage] = newStageState(d.stage, n, prev);
