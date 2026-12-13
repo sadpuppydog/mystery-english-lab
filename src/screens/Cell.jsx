@@ -1,9 +1,8 @@
 import React, { useState } from 'react';
 import { useGame } from '../store.jsx';
 import { TOPICS } from '../data/topics.js';
-import { cellId, cellLabel, topicSet, cellQuestion, buildCellOrder, SCORE } from '../game.js';
+import { cellId, cellLabel, topicSet, cellQuestion, buildCellOrder, HINT_COST, hintUnlocked, SCORE } from '../game.js';
 import { Icon, Modal, Alert, Confirm } from '../components/ui.jsx';
-import AIPanel from '../components/AIPanel.jsx';
 
 function Steps({ cur, results, total }) {
   return (
@@ -73,7 +72,7 @@ export function CellPlay() {
   const [slots, setSlots] = useState([null, null]);
   const [fb, setFb] = useState(null); // {ok}
   const [pop, setPop] = useState(null);
-  const [ai, setAi] = useState(false);
+  const unlocked = hintUnlocked(st, qkey);
 
   const submit = () => {
     if (q.kind === 'choice') {
@@ -94,13 +93,12 @@ export function CellPlay() {
   };
 
   const askHint = () => {
-    if (A.hintPaid(qkey)) { setPop({ hint: true }); return; }
+    if (unlocked) { setPop({ hint: true }); return; }
     setPop({ confirmHint: true });
   };
   const confirmHint = () => {
-    const r = A.payHint(qkey);
-    if (r === 'insufficient') setPop({ alert: { title: '協助分數不足', text: '協助分數不夠使用這個提示了。你還是可以使用 AI 輔助，或試著靠自己作答。' } });
-    else setPop({ hint: true });
+    A.payHint(key, qi);
+    setPop({ hint: true });
   };
 
   const results = cell.results || [];
@@ -112,9 +110,8 @@ export function CellPlay() {
         <button className="btn btn-ghost-light btn-sm" onClick={() => setPop({ save: true })} disabled={!!fb}><Icon name="back" size={16} />返回盤面（保存進度）</button>
         <span className="title">{cellLabel(key)}｜{topic.zh}</span>
         <Steps total={set.qs.length} cur={qi} results={shownResults} />
-        <div className="chip" style={{ height: 40 }}><span className="chip-label">協助分數</span><b style={{ fontSize: 17 }}>{st.assist}</b></div>
-        <button className="btn btn-ghost-light btn-sm" onClick={askHint}><Icon name="sparkle" size={16} />提示</button>
-        <button className="btn btn-ghost-light btn-sm" onClick={() => setAi(true)}><Icon name="sparkle" size={16} />AI 輔助</button>
+        <div className="chip" style={{ height: 40 }}><span className="chip-label">金幣</span><b style={{ fontSize: 17 }}>{st.coins}</b></div>
+        <button className="btn btn-ghost-light btn-sm" onClick={askHint} disabled={!!fb && !unlocked}><Icon name="sparkle" size={16} />{unlocked ? '重看提示' : '提示'}</button>
       </div>
 
       <div className="panel q-panel">
@@ -167,11 +164,12 @@ export function CellPlay() {
         </div>
       )}
 
-      {ai && <AIPanel topic={topic} set={set} q={q} qi={qi} qkey={qkey} onClose={() => setAi(false)} />}
 
       {pop?.alert && <Alert {...pop.alert} onClose={() => setPop(null)} />}
-      {pop?.confirmHint && <Confirm title="要使用提示嗎？" text="查看提示會扣除 5 點協助分數（不影響學習分數）。同一題再次打開不會重複扣分。" okLabel="確定使用（−5）" onOk={confirmHint} onCancel={() => setPop(null)} />}
-      {pop?.hint && <Alert title="提示" text={q.hint} button="回到作答" onClose={() => setPop(null)} />}
+      {pop?.confirmHint && <Confirm title="要購買提示嗎？" text={`解鎖這題提示需要 ${HINT_COST} 枚金幣，不影響學習分數。購買後可免費重看。`} okLabel={`購買（${HINT_COST} 金幣）`} onOk={confirmHint} onCancel={() => setPop(null)} />}
+      {pop?.hint && (unlocked
+        ? <Alert title="提示" text={q.hint} button="回到作答" onClose={() => setPop(null)} />
+        : <Alert title="金幣不足" text={`需要 ${HINT_COST} 枚金幣才能解鎖這題提示。`} button="回到作答" onClose={() => setPop(null)} />)}
       {pop?.save && (
         <Modal width={520} onClose={() => setPop(null)}>
           <div className="modal-title">先回到 Bingo 盤面？</div>

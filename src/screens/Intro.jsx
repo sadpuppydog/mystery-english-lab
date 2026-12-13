@@ -245,13 +245,12 @@ export function Stage2Intro() {
             <Row k="學習分數" v={fmt(r.learning)} />
             <Row k="遊戲分數" v={r.game === null ? '—' : fmt(r.game)} />
             <Row k="金幣" v={r.coins} />
-            <Row k="協助分數" v={fmt(r.assist)} />
             <Row k="推理結果" v={routeText} />
             <p className="small muted" style={{ marginTop: 10 }}>兩關的成績最後會一起算總分喔！</p>
           </div>
           <div className="card" style={{ padding: '16px 20px' }}>
             <div className="h2" style={{ fontSize: 18, marginBottom: 6 }}>第二關重置</div>
-            <Row k="學習分數" v="0" /><Row k="遊戲分數" v="0" /><Row k="協助分數" v="1,500" /><Row k="金幣" v="0" /><Row k="背包道具" v="清空" />
+            <Row k="學習分數" v="0" /><Row k="遊戲分數" v="0" /><Row k="金幣" v="0" /><Row k="背包道具" v="清空" />
           </div>
           <div className="card" style={{ padding: '16px 20px', background: '#2a221b', color: '#f3e6c8', borderColor: '#2a221b' }}>
             <div className="kicker" style={{ color: 'var(--gold2)' }}>MISSION 02</div>

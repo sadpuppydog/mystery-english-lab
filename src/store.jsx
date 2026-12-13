@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
 import {
   newStageState, upgradeQuestions, buildCellOrder, topicSet, afterScore, cellId, isEventId, openKeys, ALL_KEYS, shuffle,
-  SCORE, HINT_COST, AI_COST, baseGameScore, doneCount, loadSave, writeSave, clearSave,
+  SCORE, spendCoins, unlockHint, baseGameScore, doneCount, loadSave, writeSave, clearSave,
 } from './game.js';
 import { EVENTS, ITEMS } from './data/events.js';
 import { STAGES } from './data/story.js';
@@ -242,23 +242,13 @@ export function GameProvider({ children }) {
       if (d.pendingModals) { d.modals.push(...d.pendingModals); delete d.pendingModals; }
     }),
 
-    // ---- 協助：提示 / AI ----
-    payHint: (qkey) => {
-      const S = ref.current.stages[ref.current.stage];
-      if (S.paid[qkey + ':hint']) return 'free';
-      if (S.assist < HINT_COST) return 'insufficient';
-      update((d) => { const T = d.stages[d.stage]; T.assist -= HINT_COST; T.usage.hints += 1; T.paid[qkey + ':hint'] = true; });
-      return 'paid';
-    },
-    hintPaid: (qkey) => !!ref.current.stages[ref.current.stage]?.paid[qkey + ':hint'],
-    aiPaid: (qkey, model) => !!ref.current.stages[ref.current.stage]?.paid[`${qkey}:ai:${model}`],
-    payAI: (qkey, model) => update((d) => {
-      const T = d.stages[d.stage]; const k = `${qkey}:ai:${model}`;
-      if (T.paid[k]) return;
-      T.paid[k] = true; T.usage.ai += 1;
-      T.assist = Math.max(0, T.assist - AI_COST); // 分數不足仍可問 AI
+    // ---- 提示 ----
+    payHint: (key, questionIndex) => update((d) => {
+      const stage = d.stages[d.stage];
+      const cell = stage?.cells[key];
+      if (d.screen !== 'cell' || d.params.key !== key || cell?.status !== 'progress' || cell.q !== questionIndex) return;
+      unlockHint(stage, `${d.stage}:${key}:${questionIndex}`);
     }),
-    countAIQuestion: () => update((d) => { d.stages[d.stage].usage.aiQuestions += 1; }),
 
     // ---- 事件格 ----
     declineEvent: (key) => update((d) => { const T = d.stages[d.stage]; T.cells[key] = { status: 'skip' }; delete T.pendingDraw; d.screen = 'board'; d.params = {}; }),
@@ -300,7 +290,10 @@ export function GameProvider({ children }) {
     buy: (item) => {
       const S = ref.current.stages[ref.current.stage];
       if (S.coins < ITEMS[item].price) return false;
-      update((d) => { const T = d.stages[d.stage]; T.coins -= ITEMS[item].price; T.items[item] += 1; });
+      update((d) => {
+        const T = d.stages[d.stage];
+        if (spendCoins(T, ITEMS[item].price)) T.items[item] += 1;
+      });
       return true;
     },
 
@@ -315,10 +308,10 @@ export function GameProvider({ children }) {
       const S = d.stages[d.stage];
       const reasoned = S.route === 'reason';
       d.results[d.stage] = {
-        learning: S.learning, assist: S.assist, coins: S.coins, clueCount: S.clueCount,
+        learning: S.learning, coins: S.coins, clueCount: S.clueCount,
         route: S.route, correct: reasoned ? S.reasoning.correct : null,
         game: reasoned ? baseGameScore(S.clueCount) + (S.reasoning.correct ? 200 : 0) : null,
-        done: doneCount(S), lines: S.lines.length, hints: S.usage.hints, ai: S.usage.ai, aiQuestions: S.usage.aiQuestions,
+        done: doneCount(S), lines: S.lines.length, hints: S.usage.hints,
         duel: d.duelMode && S.duelStartedAt ? { winner: duelOutcome(S, d.duelDifficulty), difficulty: d.duelDifficulty || 'normal', playerMs: S.reasoning?.submittedAt ? S.reasoning.submittedAt - S.duelStartedAt : null, botMs: botFinishMs(d.duelDifficulty), botLearning: botSnapshot(S.duelStartedAt, S.duelStartedAt + botFinishMs(d.duelDifficulty), d.stage, d.duelDifficulty, S).learning, botCorrect: true } : null,
         onlineElapsed: d.onlineMode && S.onlineStartedAt && S.reasoning?.submittedAt ? S.reasoning.submittedAt - S.onlineStartedAt : null,
       };

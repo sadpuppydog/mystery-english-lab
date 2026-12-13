@@ -4,9 +4,7 @@ import { STAGES } from './data/story.js';
 
 export const REASON_THRESHOLD = 1500;
 export const MIN_LEARNING = 800;
-export const ASSIST_START = 1500;
 export const HINT_COST = 5;
-export const AI_COST = 5;
 export const SCORE = { cell: 100, event: 200, line: 150, cellCoin: 5, eventCoin: 20, eventFail: 20 };
 
 // ---------- 小工具 ----------
@@ -74,13 +72,13 @@ export function newStageState(stage, clueCount, prevPick) {
     stage, clueCount, pick, cells, layout, questionIndex,
     numberMap: null,
     eventSet: stage === 1 ? 'A' : 'B',
-    learning: 0, coins: 0, assist: ASSIST_START,
+    learning: 0, coins: 0,
     items: { magnifier: 0, shield: 0, coffee: 0 },
     notes: {}, lines: [], seenClues: 0,
     reasoning: null, // { choice, correct }
     route: null,     // 'reason' | 'skip' | 'remedial'
-    usage: { hints: 0, ai: 0, aiQuestions: 0 },
-    paid: {},        // 每題已付費的提示 / AI 模型
+    usage: { hints: 0 },
+    paid: {},        // 已解鎖的題目提示
     drawCount: 0,
   };
 }
@@ -169,37 +167,42 @@ export function cellQuestion(set, order, qi) {
 // ---------- 事件題 ----------
 export function eventQuestions(st, eventId) { return EVENTS[eventId]; }
 
-// ---------- AI 輔助（原型：預先寫好的回覆） ----------
-export const AI_MODELS = [
-  { id: 'GPT', vendor: 'OpenAI', mark: 'G' },
-  { id: 'Gemini', vendor: 'Google', mark: 'Ge' },
-  { id: 'Claude', vendor: 'Anthropic', mark: 'C' },
-];
-export function aiPresets(topic, set, qi) {
-  if (set.qs) return [
-    { q: '這題要注意什麼？', tag: '題目提示', a: '留意題目中的日期、地點、活動與習俗，再比對三個選項。' },
-    { q: '可以給我線索嗎？', tag: '關鍵字', a: '先排除與題目所述節慶或族群明顯無關的選項。' },
-  ];
-  const q3 = qi === 2;
-  return [
-    { q: q3 ? '這題要我做什麼？' : '這題在考什麼？', tag: '文法提示',
-      a: q3 ? '這題要你說出「為什麼」：先找出決定文法的關鍵，再選出要用的文法。' : `這題考${topic.zh}：${set.tip}` },
-    { q: '有什麼關鍵字要注意？', tag: '關鍵字說明',
-      a: `注意句子裡的「${set.cue}」，它決定了這題要用什麼文法。` },
-    { q: '可以幫我拆這個句子嗎？', tag: '句型解析',
-      a: `先找出主詞和動詞：${set.w}\n再看「${set.fix[0]}」這個位置，跟線索「${set.cue}」搭不搭配。` },
-    { q: '給我一個類似的例句', tag: '相似例句', a: set.ex },
-  ];
+// ---------- 提示 ----------
+export const hintUnlocked = (stage, questionKey) => Boolean(stage?.paid?.[questionKey + ':hint']);
+
+export function spendCoins(stage, price) {
+  if (stage.coins < price) return false;
+  stage.coins -= price;
+  return true;
 }
-export function aiFreeReply(model, text, set) {
-  if (set.qs) return `（${model}）請先找出題目中的時間、地點或習俗關鍵字，再逐一核對選項。`;
-  return `（${model}）你問的是「${text}」。我先不直接給答案：${set.hint} 想一想句子裡的「${set.cue}」，再回去檢查一次選項。`;
+
+export function unlockHint(stage, questionKey) {
+  if (hintUnlocked(stage, questionKey) || !spendCoins(stage, HINT_COST)) return;
+  stage.paid[questionKey + ':hint'] = true;
+  stage.usage.hints += 1;
 }
 
 // ---------- 存檔 ----------
 const SAVE_PREFIX = 'mlab_save_';
 export function loadSave(account) {
-  try { const s = localStorage.getItem(SAVE_PREFIX + account); return s ? JSON.parse(s) : null; } catch { return null; }
+  try {
+    const raw = localStorage.getItem(SAVE_PREFIX + account);
+    if (!raw) return null;
+    const saved = JSON.parse(raw);
+    if (!saved || saved.contentVersion !== 3) return saved;
+
+    for (const stage of Object.values(saved.stages ?? {})) {
+      delete stage.assist;
+      stage.usage = { hints: stage.usage?.hints ?? 0 };
+      stage.paid = Object.fromEntries(Object.entries(stage.paid ?? {}).filter(([key]) => key.endsWith(':hint')));
+    }
+    for (const result of Object.values(saved.results ?? {})) {
+      delete result.assist;
+      delete result.ai;
+      delete result.aiQuestions;
+    }
+    return saved;
+  } catch { return null; }
 }
 export function writeSave(account, data) {
   try { localStorage.setItem(SAVE_PREFIX + account, JSON.stringify(data)); } catch { /* 無法存檔時照常遊玩 */ }

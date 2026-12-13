@@ -167,8 +167,8 @@ export function Settle() {
             <div className="small muted">{reasoned ? `選擇 ${st.clueCount} 個線索：基礎 ${base} ＋ ${correct ? '推理正確 200' : '推理錯誤 0'}` : '未進行推理，不計推理加分'}</div>
           </div>
           <div className="card row" style={{ padding: '14px 18px' }}>
-            <span className="small muted">協助分數</span>
-            <span style={{ marginLeft: 'auto' }}>剩 {fmt(st.assist)}（AI {st.usage.ai} 次・提示 {st.usage.hints} 次）</span>
+            <span className="small muted">本關提示</span>
+            <span style={{ marginLeft: 'auto' }}>已解鎖 {st.usage.hints} 題</span>
           </div>
         </div>
         <p className="small" style={{ color: '#e8dbbd', marginTop: 12, lineHeight: 1.7 }}>{s.stage === 1 ? '本關紀錄已保存。進入第二關後，學習分數、遊戲分數、金幣與道具將重新計算。' : '第二關紀錄已保存。'}</p>
@@ -337,7 +337,7 @@ export function Final() {
           </tbody>
         </table>
         {(!r1 || !r2) && <p className="small muted" style={{ marginTop: 12 }}>尚無紀錄的關卡未計入總分；完成兩關後才會顯示完整結算。</p>}
-        <p className="small muted" style={{ marginTop: 'auto', lineHeight: 1.6 }}>星級依兩關學習分數合計：5★ 6,000 以上・4★ 5,000–5,999・3★ 3,600–4,999・2★ 2,400–3,599・1★ 2,399 以下<br />協助分數：第一關{r1 ? `剩 ${fmt(r1.assist)}` : '尚無紀錄'}・第二關{r2 ? `剩 ${fmt(r2.assist)}` : '尚無紀錄'}（不計入星級，提供學習分析使用）</p>
+        <p className="small muted" style={{ marginTop: 'auto', lineHeight: 1.6 }}>星級依兩關學習分數合計：5★ 6,000 以上・4★ 5,000–5,999・3★ 3,600–4,999・2★ 2,400–3,599・1★ 2,399 以下</p>
       </div>
       <div className="row gap16" style={{ position: 'absolute', left: 0, right: 0, bottom: 40, justifyContent: 'center' }}>
         <button className="btn btn-dark" style={{ width: 180 }} onClick={() => setRec(true)}>查看學習紀錄</button>
@@ -350,10 +350,10 @@ export function Final() {
             <div key={n} className="card" style={{ padding: '12px 16px', marginBottom: 10, fontSize: 14, lineHeight: 1.8 }}>
               <b>第{n === 1 ? '一' : '二'}關｜{nm}</b><br />
               學習分數 {fmt(r.learning)}・{res(r)}・完成 {r.done} 格・連線 {r.lines} 條<br />
-              協助分數剩 {fmt(r.assist)}・提示 {r.hints} 次・開啟 AI {r.ai} 次（提問 {r.aiQuestions} 次）
+              已解鎖提示 {r.hints ?? 0} 題
             </div>
           ))}
-          <p className="small muted" style={{ marginBottom: 18 }}>總學習分數 {fmt(total)}・AI 與提示的使用紀錄已存入學習分析</p>
+          <p className="small muted" style={{ marginBottom: 18 }}>總學習分數 {fmt(total)}</p>
           <button className="btn btn-dark btn-block" onClick={() => setRec(false)}>知道了</button>
         </Modal>
       )}

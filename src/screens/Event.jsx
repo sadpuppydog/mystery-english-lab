@@ -55,7 +55,7 @@ export function EventPrep() {
         })}
         <div className="card" style={{ padding: '14px 18px', marginTop: 8, background: '#2a221b', color: '#f3e6c8', borderColor: '#2a221b' }}>
           <div style={{ fontWeight: 700, color: 'var(--gold2)', marginBottom: 6 }}>正式開始後</div>
-          <div className="small" style={{ lineHeight: 1.8 }}>不能返回 Bingo 盤面・不能進入道具商店購買・不能使用 AI 輔助・只能使用背包裡已有的道具</div>
+          <div className="small" style={{ lineHeight: 1.8 }}>不能返回 Bingo 盤面・不能進入道具商店購買・不能購買提示・只能使用背包裡已有的道具</div>
         </div>
         <div className="row gap12" style={{ marginTop: 'auto' }}>
           <button className="btn btn-line grow" onClick={() => A.go('eventIntro', { key })}>返回事件說明</button>
@@ -144,7 +144,7 @@ export function EventPlay() {
       <div className="q-top">
         <span className="pill pill-red" style={{ fontSize: 14, height: 30 }}>{ev.name}・{ev.modeLabel}</span>
         <span className="title">{ev.title}</span>
-        <span className="pill" style={{ marginLeft: 'auto', border: '1px solid var(--red)', color: '#f1c7bd' }}><Icon name="lock" size={12} />挑戰中・無法離開・AI 已停用</span>
+        <span className="pill" style={{ marginLeft: 'auto', border: '1px solid var(--red)', color: '#f1c7bd' }}><Icon name="lock" size={12} />挑戰中・無法離開</span>
         <span className="serif" style={{ color: '#f3e6c8', fontSize: 18, marginLeft: 12 }}>第 {qi + 1} / 3 題</span>
       </div>
       {ev.mode === 'timed' && (

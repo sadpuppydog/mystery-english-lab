@@ -13,7 +13,6 @@ export function TopBar({ onRules, onShop, onBag }) {
         <div className="brand-title">{GAME_TITLE}</div>
         <div className="brand-sub">{GAME_SUB}</div>
       </div>
-      <div className="chip"><div><div className="chip-label">協助分數</div><div className="chip-val">{st.assist}</div></div></div>
       <div className="chip"><Icon name="star" size={22} /><div><div className="chip-label">學習分數</div><div className="chip-val">{fmt(st.learning)}</div></div></div>
       <div className="chip" style={{ marginLeft: 14 }}><Icon name="coin" size={22} /><div><div className="chip-label">金幣</div><div className="chip-val">{st.coins}</div></div></div>
       <button className="chip chip-btn" style={{ marginLeft: 14 }} onClick={onRules}><Icon name="book" size={20} />遊戲規則</button>
@@ -129,7 +128,7 @@ export function Bag({ onClose, onShop, context = 'board' }) {
             </div>
           ))}
           <div className="row" style={{ marginTop: 10 }}>
-            <span className="small" style={{ color: 'var(--ink2)' }}><Icon name="info" size={14} style={{ verticalAlign: -2 }} /> 道具只能在事件挑戰中使用，一般題目格可使用提示或 AI 輔助。</span>
+            <span className="small" style={{ color: 'var(--ink2)' }}><Icon name="info" size={14} style={{ verticalAlign: -2 }} /> 道具只能在事件挑戰中使用，一般題目格可用同一份金幣購買提示。</span>
             {onShop && <button className="btn btn-dark btn-sm" style={{ marginLeft: 'auto' }} onClick={onShop}>前往道具商店</button>}
           </div>
         </>}
