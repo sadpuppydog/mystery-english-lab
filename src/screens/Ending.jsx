@@ -324,7 +324,7 @@ export function Final() {
         <div className="row gap16" style={{ justifyContent: 'center' }}>
           <span className="serif" style={{ color: '#f3e6c8', fontSize: 20, fontWeight: 700 }}>{r1 && r2 ? '星級評價' : '目前星級'}</span><Stars n={stars(total)} />
         </div>
-        {s.duelMode && <div className="pill pill-red" style={{ marginTop: 8, fontSize: 16 }}>電腦 PK：{r1 && r2 ? (duelWins >= 2 ? '你獲勝！' : duelWins === 1 ? '平手' : '調查員 K 獲勝') : `目前 ${duelWins} 關領先`}（{duelWins} / 2 關）</div>}
+        {s.duelMode && <div className="pill pill-red" style={{ marginTop: 8, fontSize: 16 }}>電腦 PK：{r1 && r2 ? (duelWins >= 2 ? '你獲勝！' : duelWins === 1 ? '平手' : '電腦對手獲勝') : `目前 ${duelWins} 關領先`}（{duelWins} / 2 關）</div>}
         {s.onlineMode && <div className="pill pill-red" style={{ marginTop: 8, fontSize: 16 }}>雙人連線：{onlineScores.includes(null) ? '等待對手完成推理' : onlineScores.filter((x) => x === 'player').length > onlineScores.filter((x) => x === 'rival').length ? '你獲勝！' : onlineScores.filter((x) => x === 'player').length < onlineScores.filter((x) => x === 'rival').length ? '對手獲勝' : '平手'}（第一關 {onlineScores[0] || '等待'}・第二關 {onlineScores[1] || '等待'}）</div>}
       </div>
       <div className="panel" style={{ position: 'absolute', left: 48, top: 190, width: 470, height: 420, padding: 24 }}>

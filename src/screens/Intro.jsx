@@ -60,7 +60,7 @@ export function ModeSelect() {
   const hasSave = Object.keys(s.stages).length > 0;
   const modes = [
     { id: 'solo', tag: '1 人', title: '單人調查', icon: 'search', desc: '依自己的步調完成兩關，蒐集線索並推理英語實驗室命案的真相。', foot: '適合初次遊玩與練習題目' },
-    { id: 'computer', tag: '2 人對戰', title: '雙人・對電腦', icon: 'star', desc: '和調查員 K 各有一張盤面，比誰先整理線索並正確推理。', foot: '不用等待朋友，立即開始 PK' },
+    { id: 'computer', tag: '2 人對戰', title: '雙人・對電腦', icon: 'star', desc: '和電腦對手各有一張盤面，比誰先整理線索並正確推理。', foot: '不用等待朋友，立即開始 PK' },
     { id: 'online', tag: '2 人連線', title: '雙人・對真人', icon: 'user', desc: '建立房間或輸入代碼，邀請朋友各自排盤、同步競速。', foot: '需要雙方保持網頁開啟' },
   ];
   const start = () => {
@@ -237,7 +237,7 @@ export function Stage2Intro() {
       <div className="panel" style={{ position: 'absolute', left: 60, top: 40, width: 1160, height: 640, padding: '28px 40px' }}>
         <div className="kicker">STAGE 02・WHO</div>
         <div className="h1" style={{ margin: '6px 0 22px' }}>第一關完成，準備進入第二關</div>
-        {r.duel && <div className="pill pill-red" style={{ marginBottom: 12, fontSize: 15 }}>電腦 PK 第一關：{r.duel.winner === 'player' ? '你領先調查員 K' : '調查員 K 領先'}・你的推理 {r.correct ? '正確' : '未答對'}・對手約 {Math.round(r.duel.botMs / 1000)} 秒完成推理</div>}
+        {r.duel && <div className="pill pill-red" style={{ marginBottom: 12, fontSize: 15 }}>電腦 PK 第一關：{r.duel.winner === 'player' ? '你領先電腦對手' : '電腦對手領先'}・你的推理 {r.correct ? '正確' : '未答對'}・對手約 {Math.round(r.duel.botMs / 1000)} 秒完成推理</div>}
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1.2fr', gap: 24 }}>
           <div className="card" style={{ padding: '16px 20px' }}>
             <div className="h2" style={{ fontSize: 18, marginBottom: 6 }}>第一關成績</div>

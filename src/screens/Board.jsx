@@ -175,7 +175,7 @@ export default function Board() {
       <div className="panel side-panel">
         {s.onlineMode && online.status !== 'connected' && <div className="pill pill-red" style={{ marginBottom: 8 }}>對手連線中斷：{online.error || '等待連線'}</div>}
         {rival && <button type="button" onClick={() => { setRivalCell(null); setOverlay('rival'); }} aria-label="查看對手完整進度" className="card" style={{ width: '100%', textAlign: 'left', padding: '9px 12px', marginBottom: 10, background: '#f7e4cc' }}>
-          <div className="row" style={{ justifyContent: 'space-between', marginBottom: 5 }}><b>{bot ? '電腦對手・調查員 K' : `連線對手・${rival.name}`}</b><span className="pill pill-red">{bot ? bot.reasoned ? '已完成推理' : '調查中' : rival.reasoning ? '已完成推理' : '調查中'}</span></div>
+          <div className="row" style={{ justifyContent: 'space-between', marginBottom: 5 }}><b>{bot ? '電腦對手' : `連線對手・${rival.name}`}</b><span className="pill pill-red">{bot ? bot.reasoned ? '已完成推理' : '調查中' : rival.reasoning ? '已完成推理' : '調查中'}</span></div>
           <div className="row gap12" style={{ fontSize: 12, marginBottom: 6 }}><span>完成 {bot ? bot.done : rival.cells?.filter((x) => x === 'done').length || 0}/25 格</span><span>線索 {rival.clues || 0}/5</span><span>{rival.learning || 0} 分</span></div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 2 }} aria-label="對手的獨立盤面">
             {(rival.cells || Array(25).fill('open')).map((status, i) => <span key={i} title={`第 ${i + 1} 格：${status === 'open' ? '未挑戰' : status === 'done' ? '完成' : '失敗'}`} style={{ height: 7, borderRadius: 2, background: status === 'done' ? '#66764a' : status === 'fail' ? '#b0473a' : '#d4c3a5' }} />)}
@@ -242,7 +242,7 @@ export default function Board() {
 
       {overlay === 'rules' && <RulesModal onClose={() => setOverlay(null)} />}
       {overlay === 'rival' && rival && <Modal width={850} onClose={() => setOverlay(null)}>
-        <div className="row" style={{ justifyContent: 'space-between', marginBottom: 12 }}><div className="h2">{bot ? '調查員 K 的進度' : `${rival.name} 的進度`}</div><button className="btn btn-line btn-sm" onClick={() => setOverlay(null)}>返回盤面</button></div>
+        <div className="row" style={{ justifyContent: 'space-between', marginBottom: 12 }}><div className="h2">{bot ? '電腦對手的進度' : `${rival.name} 的進度`}</div><button className="btn btn-line btn-sm" onClick={() => setOverlay(null)}>返回盤面</button></div>
         <div className="row gap12" style={{ flexWrap: 'wrap', marginBottom: 16 }}>
           {bot && <span className="pill pill-red">難度：{(DIFFICULTIES[s.duelDifficulty] || DIFFICULTIES.normal).name}</span>}
           <span className="pill pill-gold">已挑戰 {bot ? bot.challenged : rival.cells?.filter((v) => v === 'done' || v === 'fail').length || 0} / 25</span>
