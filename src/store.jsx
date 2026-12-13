@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
 import {
   newStageState, upgradeQuestions, buildCellOrder, topicSet, afterScore, cellId, isEventId, openKeys, ALL_KEYS, shuffle,
-  SCORE, spendCoins, unlockHint, baseGameScore, doneCount, loadSave, writeSave, clearSave,
+  SCORE, CONTENT_VERSION, spendCoins, unlockHint, baseGameScore, doneCount, loadSave, writeSave, clearSave,
 } from './game.js';
 import { EVENTS, ITEMS } from './data/events.js';
 import { STAGES } from './data/story.js';
@@ -11,7 +11,7 @@ import Peer from 'peerjs';
 const Ctx = createContext(null);
 export const useGame = () => useContext(Ctx);
 
-const EMPTY = { screen: 'login', params: {}, user: null, stage: 1, stages: {}, results: {}, modals: [], contentVersion: 3 };
+const EMPTY = { screen: 'login', params: {}, user: null, stage: 1, stages: {}, results: {}, modals: [], contentVersion: CONTENT_VERSION };
 const makeNumberMap = () => {
   const numbers = shuffle(Array.from({ length: 25 }, (_, n) => n + 1));
   return Object.fromEntries(ALL_KEYS.map((key, i) => [key, numbers[i]]));
@@ -162,7 +162,7 @@ export function GameProvider({ children }) {
     },
     newGame: (duel = false, difficulty = 'normal') => { connRef.current?.close(); peerRef.current?.destroy(); connRef.current = null; peerRef.current = null; setOnline({ status: 'idle', id: '', remote: null, remoteStages: {}, error: '' }); update((d) => {
       if (d.user && !d.user.guest) clearSave(d.user.account);
-      Object.assign(d, { stage: 1, stages: {}, results: {}, modals: [], screen: 'prologue', params: {}, duelMode: duel, duelDifficulty: duel ? difficulty : null, onlineMode: false, contentVersion: 3 });
+      Object.assign(d, { stage: 1, stages: {}, results: {}, modals: [], screen: 'prologue', params: {}, duelMode: duel, duelDifficulty: duel ? difficulty : null, onlineMode: false, contentVersion: CONTENT_VERSION });
     }); },
     resume: () => update((d) => {
       if (d.results[2]) { d.screen = 'final'; return; }

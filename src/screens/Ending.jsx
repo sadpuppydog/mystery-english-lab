@@ -105,7 +105,7 @@ export function Reveal() {
     <div className="screen" style={{ background: 'rgba(10,6,3,.55)' }}>
       <div style={{ position: 'absolute', left: 60, right: 60, top: 40 }}>
         <div className="kicker" style={{ color: 'var(--gold2)' }}>{R.tag}</div>
-        <div className="serif" style={{ fontSize: 34, fontWeight: 900, color: '#f3e6c8', marginTop: 6 }}>{s.stage === 2 ? '誰改動了展示資料？' : R.title}</div>
+        <div className="serif" style={{ fontSize: 34, fontWeight: 900, color: '#f3e6c8', marginTop: 6 }}>{s.stage === 2 ? '誰是真正的兇手？' : R.title}</div>
       </div>
       {videoError ? <div className="panel" style={{ position: 'absolute', left: 100, right: 100, top: 150, padding: 30 }}>
         <p>影片載入失敗，仍可查看調查結果。</p>
@@ -312,7 +312,7 @@ export function Final() {
     <div className="screen">
       <div style={{ position: 'absolute', left: 0, right: 0, top: 24, textAlign: 'center' }}>
         <div className="kicker" style={{ color: 'var(--gold2)' }}>CASE CLOSED</div>
-        <div className="serif" style={{ fontSize: 40, fontWeight: 900, color: '#f3e6c8', margin: '4px 0 10px' }}>成果展紀錄真相大白</div>
+        <div className="serif" style={{ fontSize: 40, fontWeight: 900, color: '#f3e6c8', margin: '4px 0 10px' }}>英語實驗室命案真相大白</div>
         <div className="row gap16" style={{ justifyContent: 'center' }}>
           <span className="serif" style={{ color: '#f3e6c8', fontSize: 20, fontWeight: 700 }}>{r1 && r2 ? '星級評價' : '目前星級'}</span><Stars n={stars(total)} />
         </div>
@@ -320,7 +320,7 @@ export function Final() {
         {s.onlineMode && <div className="pill pill-red" style={{ marginTop: 8, fontSize: 16 }}>雙人連線：{onlineScores.includes(null) ? '等待對手完成推理' : onlineScores.filter((x) => x === 'player').length > onlineScores.filter((x) => x === 'rival').length ? '你獲勝！' : onlineScores.filter((x) => x === 'player').length < onlineScores.filter((x) => x === 'rival').length ? '對手獲勝' : '平手'}（第一關 {onlineScores[0] || '等待'}・第二關 {onlineScores[1] || '等待'}）</div>}
       </div>
       <div className="panel" style={{ position: 'absolute', left: 48, top: 190, width: 470, height: 420, padding: 24 }}>
-        <div className="kicker" style={{ marginBottom: 14 }}>資料操作者</div>
+        <div className="kicker" style={{ marginBottom: 14 }}>真正兇手</div>
         <div className="row gap16">
           <Photo label="Sophia" w={110} h={140} />
           <div><div className="serif" style={{ fontSize: 34, fontWeight: 900 }}>Sophia</div><div className="muted">研究助理</div></div>
@@ -331,8 +331,8 @@ export function Final() {
         <table className="result">
           <thead><tr><th>關卡</th><th style={{ textAlign: 'right' }}>推理結果</th><th style={{ textAlign: 'right' }}>學習分數</th><th style={{ textAlign: 'right' }}>遊戲分數</th></tr></thead>
           <tbody>
-            <tr><td>第一關｜改動方式</td><td className="num" style={{ fontWeight: 700 }}>{res(r1)}</td><td className="num">{r1 ? fmt(r1.learning) : '—'}</td><td className="num">{r1?.game == null ? '—' : fmt(r1.game)}</td></tr>
-            <tr><td>第二關｜資料操作者</td><td className="num" style={{ fontWeight: 700 }}>{res(r2)}</td><td className="num">{r2 ? fmt(r2.learning) : '—'}</td><td className="num">{r2?.game == null ? '—' : fmt(r2.game)}</td></tr>
+            <tr><td>第一關｜犯案方式</td><td className="num" style={{ fontWeight: 700 }}>{res(r1)}</td><td className="num">{r1 ? fmt(r1.learning) : '—'}</td><td className="num">{r1?.game == null ? '—' : fmt(r1.game)}</td></tr>
+            <tr><td>第二關｜真正兇手</td><td className="num" style={{ fontWeight: 700 }}>{res(r2)}</td><td className="num">{r2 ? fmt(r2.learning) : '—'}</td><td className="num">{r2?.game == null ? '—' : fmt(r2.game)}</td></tr>
             <tr><td className="serif" style={{ fontSize: 22, fontWeight: 800 }}>總計</td><td /><td className="num" style={{ fontSize: 24 }}>{fmt(total)}</td><td className="num" style={{ fontSize: 24 }}>{fmt(gameTotal)}</td></tr>
           </tbody>
         </table>
@@ -346,7 +346,7 @@ export function Final() {
       {rec && (
         <Modal width={620} onClose={() => setRec(false)}>
           <div className="modal-title">學習紀錄</div>
-          {[[1, r1, '資料改動方式'], [2, r2, '資料操作者']].filter(([, r]) => r).map(([n, r, nm]) => (
+          {[[1, r1, '犯案方式'], [2, r2, '真正兇手']].filter(([, r]) => r).map(([n, r, nm]) => (
             <div key={n} className="card" style={{ padding: '12px 16px', marginBottom: 10, fontSize: 14, lineHeight: 1.8 }}>
               <b>第{n === 1 ? '一' : '二'}關｜{nm}</b><br />
               學習分數 {fmt(r.learning)}・{res(r)}・完成 {r.done} 格・連線 {r.lines} 條<br />

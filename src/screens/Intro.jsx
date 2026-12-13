@@ -1,14 +1,14 @@
 import React, { useState } from 'react';
 import { useGame } from '../store.jsx';
 import { GAME_TITLE, GAME_SUB, PROLOGUE, SUSPECTS, STAGES, RULES } from '../data/story.js';
-import { thresholds, baseGameScore, fmt } from '../game.js';
+import { thresholds, baseGameScore, fmt, CONTENT_VERSION } from '../game.js';
 import { Icon, Photo, Modal, Confirm } from '../components/ui.jsx';
 import { DIFFICULTIES } from '../duel.js';
 
 export function Home() {
   const { s, A } = useGame();
   const hasSave = Object.keys(s.stages).length > 0;
-  const oldSave = hasSave && s.contentVersion !== 3;
+  const oldSave = hasSave && s.contentVersion !== CONTENT_VERSION;
   const stage1Done = !!s.results[1];
   return (
     <div className="screen">
@@ -21,8 +21,8 @@ export function Home() {
         <button className="btn btn-ghost-light btn-sm" style={{ height: 44 }} onClick={A.logout}>登出</button>
       </div>
       <div style={{ position: 'absolute', left: 48, top: 150, width: 520 }}>
-        <div className="serif" style={{ fontSize: 50, fontWeight: 900, color: '#f3e6c8', lineHeight: 1.25, textShadow: '0 3px 10px rgba(0,0,0,.6)' }}>成果展紀錄之謎<br />真相藏在 Bingo 盤中</div>
-        <p style={{ color: '#e1d2b0', fontSize: 17, margin: '20px 0 34px' }}>兩個關卡：先查改動方式，再找出操作的人。</p>
+        <div className="serif" style={{ fontSize: 50, fontWeight: 900, color: '#f3e6c8', lineHeight: 1.25, textShadow: '0 3px 10px rgba(0,0,0,.6)' }}>英語實驗室密室命案<br />真相藏在 Bingo 盤中</div>
+        <p style={{ color: '#e1d2b0', fontSize: 17, margin: '20px 0 34px' }}>兩個關卡：先查犯案方式，再找出真正的兇手。</p>
         <div className="col gap12" style={{ width: 380 }}>
           {hasSave && !oldSave && <button className="btn btn-gold" onClick={A.resume}><Icon name="play" />{s.results[2] ? '查看最終結算' : '繼續調查'}</button>}
           {oldSave && <div className="pill pill-red">舊版劇情存檔與新題庫不相容；請開始新調查。</div>}
@@ -59,7 +59,7 @@ export function ModeSelect() {
   const [confirm, setConfirm] = useState(false);
   const hasSave = Object.keys(s.stages).length > 0;
   const modes = [
-    { id: 'solo', tag: '1 人', title: '單人調查', icon: 'search', desc: '依自己的步調完成兩關，蒐集線索並推理成果展資料的真相。', foot: '適合初次遊玩與練習題目' },
+    { id: 'solo', tag: '1 人', title: '單人調查', icon: 'search', desc: '依自己的步調完成兩關，蒐集線索並推理英語實驗室命案的真相。', foot: '適合初次遊玩與練習題目' },
     { id: 'computer', tag: '2 人對戰', title: '雙人・對電腦', icon: 'star', desc: '和調查員 K 各有一張盤面，比誰先整理線索並正確推理。', foot: '不用等待朋友，立即開始 PK' },
     { id: 'online', tag: '2 人連線', title: '雙人・對真人', icon: 'user', desc: '建立房間或輸入代碼，邀請朋友各自排盤、同步競速。', foot: '需要雙方保持網頁開啟' },
   ];
@@ -117,7 +117,7 @@ export function Prologue() {
           </div>
         </div>
         <div className="col">
-          <div className="h2" style={{ marginBottom: 16 }}>參與成果展的四名工作人員</div>
+          <div className="h2" style={{ marginBottom: 16 }}>案件相關的四名人物</div>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
             {SUSPECTS.map((p) => (
               <div key={p.id} className="card" style={{ padding: 12 }}>
@@ -254,7 +254,7 @@ export function Stage2Intro() {
           </div>
           <div className="card" style={{ padding: '16px 20px', background: '#2a221b', color: '#f3e6c8', borderColor: '#2a221b' }}>
             <div className="kicker" style={{ color: 'var(--gold2)' }}>MISSION 02</div>
-            <div className="serif" style={{ fontSize: 24, fontWeight: 800, margin: '6px 0 10px' }}>找出展示資料的操作者</div>
+            <div className="serif" style={{ fontSize: 24, fontWeight: 800, margin: '6px 0 10px' }}>找出真正的兇手</div>
             <p style={{ fontSize: 14.5, lineHeight: 1.75 }}>展示版檔案是在閉館後被更新的。<br />現在，四名工作人員之中，誰有機會接觸設備室？</p>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginTop: 14 }}>
               {SUSPECTS.map((p) => <div key={p.id} style={{ fontSize: 14 }}><b>{p.id}</b> <span style={{ color: '#c9b48a' }}>{p.role}</span></div>)}

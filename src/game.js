@@ -5,6 +5,7 @@ import { STAGES } from './data/story.js';
 export const REASON_THRESHOLD = 1500;
 export const MIN_LEARNING = 800;
 export const HINT_COST = 5;
+export const CONTENT_VERSION = 4;
 export const SCORE = { cell: 100, event: 200, line: 150, cellCoin: 5, eventCoin: 20, eventFail: 20 };
 
 // ---------- 小工具 ----------
