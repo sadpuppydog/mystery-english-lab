@@ -122,21 +122,23 @@ export default function Board() {
               {row.map((id, c) => {
                 const key = cellKey(r, c); const cell = st.cells[key]; const ev = isEventId(id);
                 const nm = cellName(id);
-                const revealed = cell.status !== 'open' || pending === key || landed === key;
+                const drawn = cell.status !== 'open' || pending === key || landed === key;
+                const revealed = ev ? drawn : cell.status === 'done' || cell.status === 'fail';
+                const label = revealed ? nm.zh : drawn ? '一般題目格' : ev ? '事件格・尚未抽到' : '尚未抽到';
                 let stateText = null;
                 if (cell.status === 'done') stateText = '✓ 已完成';
                 else if (cell.status === 'fail') stateText = '✕ 失敗';
                 else if (cell.status === 'skip') stateText = '可再挑戰';
-                else if (cell.status === 'progress') stateText = `作答中 ${cell.q}/3`;
+                else if (cell.status === 'progress') stateText = '作答中';
                 else if (cell.status === 'event') stateText = '挑戰中';
                 const cls = ['cell', ev ? 'event' : '', ['progress', 'event'].includes(cell.status) ? 'cell-in-progress' : cell.status === 'open' ? '' : cell.status,
                   flash === key ? 'flash' : '', landed === key || (showPending && pending === key) ? 'landed' : '',
                   lineKeys.has(key) ? 'in-line' : '', cell.status !== 'open' ? 'clickable' : ''].join(' ');
                 return (
-                  <button key={key} className={cls} onClick={() => onCell(key)} aria-label={`${cellLabel(key)} ${revealed ? nm.zh : ev ? '事件格，尚未抽到' : '一般格，尚未抽到'}`}>
+                  <button key={key} className={cls} onClick={() => onCell(key)} aria-label={`${cellLabel(key)} ${label === '尚未抽到' ? '一般格，尚未抽到' : label}`}>
                     <span className="cell-number">{numberMap[key]}</span>
                     {revealed && nm.en && <span className="en-name">{nm.en}</span>}
-                    <span className="zh-name">{revealed ? nm.zh : ev ? '事件格・尚未抽到' : '尚未抽到'}</span>
+                    <span className="zh-name">{label}</span>
                     {stateText && <span className="state">{stateText}</span>}
                   </button>
                 );
@@ -178,7 +180,6 @@ export default function Board() {
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 2 }} aria-label="對手的獨立盤面">
             {(rival.cells || Array(25).fill('open')).map((status, i) => <span key={i} title={`第 ${i + 1} 格：${status === 'open' ? '未挑戰' : status === 'done' ? '完成' : '失敗'}`} style={{ height: 7, borderRadius: 2, background: status === 'done' ? '#66764a' : status === 'fail' ? '#b0473a' : '#d4c3a5' }} />)}
           </div>
-          {bot?.lastTopic && <div className="small muted" style={{ marginTop: 4 }}>最近挑戰：{bot.lastTopic}</div>}
           <div className="small" style={{ color: 'var(--red)', fontWeight: 700, marginTop: 5 }}>點開查看完整盤面 ›</div>
         </button>}
         <div className="side-head">
@@ -222,15 +223,14 @@ export default function Board() {
       </div>
 
       {showPending && !overlay && (() => {
-        const id = cellId(pending, st); const ev = isEventId(id); const nm = cellName(id);
+        const id = cellId(pending, st); const ev = isEventId(id);
         return (
           <Modal width={500}>
             <div className="center">
               <div className="kicker" style={{ marginBottom: 8 }}>抽數字結果</div>
               <div className="serif" style={{ fontSize: 68, fontWeight: 900, lineHeight: 1, color: ev ? 'var(--red)' : 'var(--ink)' }}>{numberMap[pending]}</div>
               <div className="small muted" style={{ marginTop: 8 }}>這個數字放在 {cellLabel(pending)}</div>
-              <div className="h2" style={{ margin: '4px 0 6px' }}>{ev ? `${EVENTS[id].name}・${EVENTS[id].title}` : nm.zh}</div>
-              {nm.en && <div className="en muted" style={{ fontSize: 17 }}>{nm.en}</div>}
+              <div className="h2" style={{ margin: '4px 0 6px' }}>{ev ? `${EVENTS[id].name}・${EVENTS[id].title}` : '一般題目格'}</div>
               <p className="small" style={{ color: 'var(--ink2)', margin: '16px 0 22px' }}>
                 {ev ? '特殊事件格共有 3 題，完成挑戰後才能繼續抽號。' : '一般格只需回答 1 題，答對即可完成這一格。'}
               </p>
@@ -255,16 +255,15 @@ export default function Board() {
           {(rival.cells || Array(25).fill('open')).map((status, i) => {
             const id = (rival.layout ?? BOARD_LAYOUT)[Math.floor(i / 5)][i % 5];
             return <button key={i} type="button" onClick={() => setRivalCell(i)} aria-pressed={rivalCell === i} className="card" style={{ minHeight: 62, padding: 7, border: rivalCell === i ? '2px solid var(--ink)' : '1px solid var(--line)', background: status === 'done' ? 'var(--greenbg2)' : status === 'fail' ? 'var(--redbg2)' : 'var(--card)' }}>
-              <b>{i + 1}</b><div className="small">{status === 'open' ? isEventId(id) ? '事件格' : '一般格' : isEventId(id) ? EVENTS[id].name : TOPICS[id].zh}</div><div className="small muted">{status === 'done' ? '✓ 完成' : status === 'fail' ? '✕ 失敗' : '未挑戰'}</div>
+              <b>{i + 1}</b><div className="small">{isEventId(id) ? '事件格' : '一般格'}</div><div className="small muted">{status === 'done' ? '✓ 完成' : status === 'fail' ? '✕ 失敗' : '未挑戰'}</div>
             </button>;
           })}
         </div>
         <div className="card" style={{ padding: '12px 16px', marginTop: 14, minHeight: 64 }}>
-          {rivalCell === null ? bot ? `最近挑戰：${bot.lastTopic || '尚未開始'}。點選格子查看該格進度。` : '點選格子查看對手的挑戰狀態。' : (() => {
+          {rivalCell === null ? '點選格子查看對手的挑戰狀態。' : (() => {
             const item = bot?.history.find((h) => h.position === rivalCell);
             const id = (rival.layout ?? BOARD_LAYOUT)[Math.floor(rivalCell / 5)][rivalCell % 5];
-            const status = rival.cells?.[rivalCell];
-            const label = status === 'open' ? isEventId(id) ? '事件格' : '一般格' : isEventId(id) ? EVENTS[id].title : TOPICS[id].zh;
+            const label = isEventId(id) ? '事件格' : '一般格';
             return `第 ${rivalCell + 1} 格・${label}：${item ? item.success ? '挑戰成功' : '挑戰失敗' : (rival.cells?.[rivalCell] === 'done' ? '已完成' : rival.cells?.[rivalCell] === 'fail' ? '挑戰失敗' : '尚未挑戰')}。`;
           })()}
         </div>

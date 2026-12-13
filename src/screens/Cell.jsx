@@ -108,7 +108,7 @@ export function CellPlay() {
     <div className="screen">
       <div className="q-top">
         <button className="btn btn-ghost-light btn-sm" onClick={() => setPop({ save: true })} disabled={!!fb}><Icon name="back" size={16} />返回盤面（保存進度）</button>
-        <span className="title">{cellLabel(key)}｜{topic.zh}</span>
+        <span className="title">{cellLabel(key)}｜{fb ? topic.zh : '一般題目格'}</span>
         <Steps total={set.qs.length} cur={qi} results={shownResults} />
         <div className="chip" style={{ height: 40 }}><span className="chip-label">金幣</span><b style={{ fontSize: 17 }}>{st.coins}</b></div>
         <button className="btn btn-ghost-light btn-sm" onClick={askHint} disabled={!!fb && !unlocked}><Icon name="sparkle" size={16} />{unlocked ? '重看提示' : '提示'}</button>
@@ -173,7 +173,7 @@ export function CellPlay() {
       {pop?.save && (
         <Modal width={520} onClose={() => setPop(null)}>
           <div className="modal-title">先回到 Bingo 盤面？</div>
-          <div className="card" style={{ padding: '10px 14px', marginBottom: 14 }}><b>{topic.zh}</b>　<span className="pill pill-gold">作答中 {qi + 1}/{set.qs.length}</span></div>
+          <div className="card" style={{ padding: '10px 14px', marginBottom: 14 }}><b>{cellLabel(key)}｜一般題目格</b>　<span className="pill pill-gold">作答中 {qi + 1}/{set.qs.length}</span></div>
           <p style={{ fontSize: 14.5, lineHeight: 1.8, color: 'var(--ink2)', marginBottom: 20 }}>
             這格會標記為「作答中」，下次會從第 {qi + 1} 題繼續。<br />・已答對的題目會保留<br />・關卡結算時仍是「作答中」的格子，視為未挑戰
           </p>
