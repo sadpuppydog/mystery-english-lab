@@ -297,8 +297,6 @@ table.result .num { text-align: right; font-family: var(--serif); }
 .scene-lab { transition: opacity 1.4s ease, filter 1.4s ease; }
 .fest-scene.is-revealed .scene-lab { opacity: 0; filter: blur(6px); }
 .scene-festival { animation: scene-light 1.8s ease-out both; }
-.fest-scene.is-early:not(.is-revealed) .scene-festival { animation: none; opacity: .5; filter: brightness(.45) saturate(.6) blur(1.5px); }
-.fest-scene.is-early .scene-festival { transition: opacity 1.4s, filter 1.4s; }
 @keyframes scene-light { 0% { opacity: 0; filter: brightness(.2) saturate(.3) blur(8px); } 60% { opacity: 1; } 100% { opacity: 1; filter: brightness(1) saturate(1) blur(0); } }
 .scene-fog { position: absolute; inset: -10%; pointer-events: none; opacity: .5;
   background: radial-gradient(ellipse 40% 22% at 30% 80%, rgba(190,175,160,.16), transparent 70%), radial-gradient(ellipse 35% 18% at 75% 70%, rgba(190,175,160,.12), transparent 70%), radial-gradient(ellipse 30% 15% at 55% 30%, rgba(190,175,160,.07), transparent 70%);
