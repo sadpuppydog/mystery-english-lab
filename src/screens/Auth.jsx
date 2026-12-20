@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useGame } from '../store.jsx';
+import { useGame, readSession } from '../store.jsx';
 import { GAME_SUB } from '../data/story.js';
 
 // 原型用的本機帳號（存在瀏覽器 localStorage）
@@ -98,6 +98,7 @@ export default function Auth() {
         )}
         {!done && banner && <div className={`alert alert-${banner.kind}`}>{banner.text}</div>}
 
+        {!done && mode === 'login' && <ResumeCard />}
         {!done && mode === 'login' && (
           <form onSubmit={(e) => { e.preventDefault(); doLogin(); }}>
             <Field label="帳號" value={f.account} onChange={set('account')} placeholder="輸入學號或 Email" error={err.account} autoFocus />
@@ -112,7 +113,7 @@ export default function Auth() {
               style={{ marginTop: 10 }}
               onClick={() => A.login({ account: 'guest', name: '訪客', guest: true })}
             >
-              訪客試玩（不存檔）
+              訪客試玩
             </button>
             <button
               type="button"
@@ -146,6 +147,26 @@ export default function Auth() {
           </form>
         )}
       </div>
+    </div>
+  );
+}
+
+// 上次沒結束的遊戲（訪客或雙人連線）：關掉分頁、重新整理後可以接著玩
+function ResumeCard() {
+  const { A } = useGame();
+  const [saved, setSaved] = useState(readSession);
+  if (!saved || saved.state.screen === 'final') return null;
+  const st = saved.state;
+  const online = st.onlineMode && saved.room;
+  const mode = online ? `雙人連線・房號 ${saved.room.room}` : st.duelMode ? '雙人・對電腦' : '單人調查';
+  return (
+    <div className="resume-card">
+      <div className="grow">
+        <div className="resume-title">上次的調查還沒結束</div>
+        <div className="small">{mode}｜第 {st.stage} 關</div>
+      </div>
+      <button type="button" className="btn btn-red btn-sm" onClick={A.resumeSession} title={online ? '會自動用同一個房號重新連上對手' : undefined}>繼續剛才的遊戲</button>
+      <button type="button" className="btn btn-line btn-sm" onClick={() => { A.discardSession(); setSaved(null); }}>放棄</button>
     </div>
   );
 }

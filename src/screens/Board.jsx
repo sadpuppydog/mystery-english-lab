@@ -173,7 +173,13 @@ export default function Board() {
       </div>
 
       <div className="panel side-panel">
-        {s.onlineMode && online.status !== 'connected' && <div className="pill pill-red" style={{ marginBottom: 8 }}>對手連線中斷：{online.error || '等待連線'}</div>}
+        {s.onlineMode && online.status !== 'connected' && (
+          <div className="online-note">
+            {['reconnecting', 'connecting', 'waiting'].includes(online.status)
+              ? <><b>對手暫時離線，正在自動重新連線…</b><span>你可以繼續作答，連上後雙方進度會自動同步。</span></>
+              : <><b>對手連線中斷</b><span>{online.error || '等待對手回來。'}</span><button type="button" className="btn btn-line btn-sm" onClick={A.leaveOnline}>離開對戰</button></>}
+          </div>
+        )}
         {rival && <button type="button" onClick={() => { setRivalCell(null); setOverlay('rival'); }} aria-label="查看對手完整進度" className="card" style={{ width: '100%', textAlign: 'left', padding: '9px 12px', marginBottom: 10, background: '#f7e4cc' }}>
           <div className="row" style={{ justifyContent: 'space-between', marginBottom: 5 }}><b>{bot ? '電腦對手' : `連線對手・${rival.name}`}</b><span className="pill pill-red">{bot ? bot.reasoned ? '已完成推理' : '調查中' : rival.reasoning ? '已完成推理' : '調查中'}</span></div>
           <div className="row gap12" style={{ fontSize: 12, marginBottom: 6 }}><span>完成 {bot ? bot.done : rival.cells?.filter((x) => x === 'done').length || 0}/25 格</span><span>線索 {rival.clues || 0}/5</span><span>{rival.learning || 0} 分</span></div>

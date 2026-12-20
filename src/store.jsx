@@ -42,6 +42,30 @@ const roomPeerId = (room) => {
   return digits.length === 4 ? ROOM_PREFIX + digits : raw.split('/').pop();
 };
 
+// 進行中遊戲的暫存（訪客與雙人連線用），6 小時後失效
+const SESSION_KEY = 'mlab:session';
+const SESSION_TTL = 6 * 60 * 60 * 1000;
+export function readSession() {
+  try {
+    const saved = JSON.parse(globalThis.localStorage?.getItem(SESSION_KEY) || 'null');
+    if (!saved?.state || Date.now() - saved.savedAt > SESSION_TTL || saved.state.contentVersion !== CONTENT_VERSION) return null;
+    return saved;
+  } catch { return null; }
+}
+function writeSession(data) { try { globalThis.localStorage?.setItem(SESSION_KEY, JSON.stringify({ ...data, savedAt: Date.now() })); } catch { /* 無法存檔時照常遊玩 */ } }
+function clearSession() { try { globalThis.localStorage?.removeItem(SESSION_KEY); } catch { /* 略過 */ } }
+const playerId = () => Math.random().toString(36).slice(2, 10);
+// 測試用：網址同時有 ?debug&peer=主機:埠 時改連本機的 PeerJS 伺服器
+const peerOptions = (() => {
+  try {
+    const q = new URLSearchParams(window.location.search);
+    const host = q.has('debug') && q.get('peer');
+    if (!host) return undefined;
+    const [hostname, port] = host.split(':');
+    return { host: hostname, port: Number(port) || 9000, path: '/', secure: false };
+  } catch { return undefined; }
+})();
+
 export function GameProvider({ children }) {
   const peerRef = useRef(null);
   const connRef = useRef(null);
@@ -93,48 +117,163 @@ export function GameProvider({ children }) {
       fullPreview,
     } : prev);
   };
-  const attachConnection = (conn) => {
-    // 房間已經有對手時，拒絕其他人（例如輸錯房號）加入，避免打斷進行中的對戰
-    if (connRef.current?.open) { conn.on('open', () => conn.close()); return; }
-    connRef.current?.close();
-    connRef.current = conn;
-    conn.on('open', () => { setOnline((v) => ({ ...v, status: 'connected', error: '' })); setS((prev) => ({ ...prev })); });
-    conn.on('data', (message) => {
-      if (!message || typeof message !== 'object') return;
-      if (message.type === 'start') beginOnlineMatch(message.fullPreview === true);
-      if (message.type === 'progress' && message.value && [1, 2].includes(message.value.stage)) {
-        setOnline((v) => ({ ...v, remote: message.value, remoteStages: { ...v.remoteStages, [message.value.stage]: message.value } }));
-      }
-    });
-    conn.on('close', () => setOnline((v) => ({ ...v, status: 'disconnected', error: '對手已離線。' })));
-    conn.on('error', () => setOnline((v) => ({ ...v, status: 'error', error: '雙人連線中斷，請重新建立房間。' })));
+
+  // ---------- 雙人連線：斷線自動重連 ----------
+  // room：4 位數房號；role：host 建房／guest 加入；me、opponent：雙方的玩家代號，用來認出「回來的是同一位對手」
+  const roomRef = useRef(null);
+  const retryRef = useRef(null);
+  const onlineRef = useRef(online);
+  onlineRef.current = online;
+  const lastSeenRef = useRef(0);
+  const clearRetry = () => { clearTimeout(retryRef.current); retryRef.current = null; };
+  const stopOnline = () => {
+    clearRetry(); roomRef.current = null;
+    connRef.current?.close(); peerRef.current?.destroy(); connRef.current = null; peerRef.current = null;
+    setOnline({ status: 'idle', id: '', remote: null, remoteStages: {}, error: '' });
   };
-  // host 為 true 時建立房間：以 4 位數房號註冊；房號被占用就自動換一組
-  const openPeer = (host = false, tries = 0) => {
-    if (peerRef.current && !peerRef.current.destroyed) return peerRef.current;
-    const code = host ? newRoomCode() : '';
-    const peer = host ? new Peer(roomPeerId(code)) : new Peer();
-    peerRef.current = peer;
-    setOnline({ status: 'connecting', id: '', remote: null, remoteStages: {}, error: '' });
-    peer.on('open', () => setOnline((v) => ({ ...v, status: v.status === 'connected' ? 'connected' : (host ? 'waiting' : v.status), id: code })));
-    peer.on('connection', attachConnection);
-    peer.on('error', (error) => {
-      if (host && error?.type === 'unavailable-id' && tries < 6) { peer.destroy(); peerRef.current = null; openPeer(true, tries + 1); return; }
-      setOnline((v) => ({ ...v, status: 'error', error: error?.type === 'peer-unavailable' ? '找不到這個房號，請確認後再試一次。' : '連線服務暫時無法使用。' }));
-    });
-    return peer;
-  };
-  useEffect(() => {
-    if (!s.onlineMode || !connRef.current?.open) return;
-    const stage = s.stages[s.stage];
-    connRef.current.send({ type: 'progress', value: {
-      stage: s.stage, screen: s.screen, name: s.user?.name || '對手',
+
+  const progressFor = (state, n) => {
+    const stage = state.stages[n];
+    return {
+      stage: n, current: n === state.stage, screen: n === state.stage ? state.screen : 'done', name: state.user?.name || '對手',
       layout: stage?.layout,
       cells: stage ? ALL_KEYS.map((key) => stage.cells[key]?.status || 'open') : null,
       learning: stage?.learning || 0, clues: stage?.seenClues || 0,
       reasoning: stage?.reasoning ? { correct: stage.reasoning.correct, elapsed: stage.reasoning.submittedAt - (stage.onlineStartedAt || stage.reasoning.submittedAt) } : null,
-      result: s.results[s.stage] ? { correct: s.results[s.stage].correct, learning: s.results[s.stage].learning } : null,
-    } });
+      result: state.results[n] ? { correct: state.results[n].correct, learning: state.results[n].learning } : null,
+    };
+  };
+  // 連上（或重新連上）時，把兩關的進度都送給對手，讓剛重新整理的一方補回資料
+  const sendAllProgress = (conn) => {
+    const state = ref.current;
+    if (!state.onlineMode || !conn?.open) return;
+    Object.keys(state.stages).map(Number).filter((n) => [1, 2].includes(n)).forEach((n) => conn.send({ type: 'progress', value: progressFor(state, n) }));
+  };
+
+  // 對手掉線後：加入方每 3 秒重連一次，建房方保持房間等待對手回來（最多約 15 分鐘）
+  const scheduleReconnect = () => {
+    const room = roomRef.current;
+    if (!room || retryRef.current) return;
+    if (room.role === 'host') { setOnline((v) => ({ ...v, status: 'reconnecting', error: '' })); return; }
+    room.attempts = (room.attempts || 0) + 1;
+    if (room.attempts > 300) { setOnline((v) => ({ ...v, status: 'disconnected', error: '對手一直沒有回來，可以按「離開對戰」重新開始。' })); return; }
+    setOnline((v) => ({ ...v, status: 'reconnecting', error: '' }));
+    retryRef.current = setTimeout(() => { retryRef.current = null; connectToRoom(); }, 3000);
+  };
+
+  const attachConnection = (conn) => {
+    const room = roomRef.current;
+    const from = conn.metadata?.player;
+    // 房間已有對手時：同一位對手回來就換成新的連線；其他人（例如輸錯房號）一律拒絕
+    const refuse = () => conn.on('open', () => { conn.send({ type: 'full' }); setTimeout(() => conn.close(), 500); });
+    if (room?.role === 'host' && room.opponent && from !== room.opponent) { refuse(); return; }
+    if (room?.role === 'host' && !room.opponent && connRef.current?.open) { refuse(); return; }
+    const old = connRef.current;
+    connRef.current = conn;
+    if (old && old !== conn) old.close();
+    conn.on('open', () => {
+      if (connRef.current !== conn) return;
+      clearRetry();
+      lastSeenRef.current = Date.now();
+      if (room) { room.attempts = 0; room.opponentSeen = true; if (room.role === 'host' && from) room.opponent = from; }
+      setOnline((v) => ({ ...v, status: 'connected', error: '' }));
+      sendAllProgress(conn);
+    });
+    conn.on('data', (message) => {
+      if (!message || typeof message !== 'object') return;
+      lastSeenRef.current = Date.now();
+      if (message.type === 'full') { stopOnline(); setOnline((v) => ({ ...v, status: 'error', error: '這個房間已經有兩個人了，請確認房號。' })); return; }
+      if (message.type === 'start') beginOnlineMatch(message.fullPreview === true);
+      if (message.type === 'progress' && message.value && [1, 2].includes(message.value.stage)) {
+        const value = message.value;
+        setOnline((v) => ({ ...v, remote: value.current === false ? v.remote : value, remoteStages: { ...v.remoteStages, [value.stage]: value } }));
+      }
+    });
+    const lost = () => {
+      if (connRef.current !== conn) return;
+      connRef.current = null;
+      if (roomRef.current?.opponentSeen) scheduleReconnect();
+      else setOnline((v) => ({ ...v, status: 'disconnected', error: '對手已離線。' }));
+    };
+    conn.on('close', lost);
+    conn.on('error', lost);
+  };
+
+  // 建房方以固定房號註冊；新房號被占用就換一組，重新整理後回來則等舊房號釋放再註冊
+  const openPeer = (host = false, tries = 0, fixedCode = null) => {
+    if (peerRef.current && !peerRef.current.destroyed) return peerRef.current;
+    const code = host ? (fixedCode || newRoomCode()) : '';
+    const peer = host ? new Peer(roomPeerId(code), peerOptions) : new Peer(peerOptions);
+    peerRef.current = peer;
+    if (host && roomRef.current) roomRef.current.room = code;
+    setOnline((v) => ({ ...v, status: v.status === 'reconnecting' ? 'reconnecting' : 'connecting', id: host ? code : v.id, error: '' }));
+    peer.on('open', () => setOnline((v) => ({ ...v, status: ['connected', 'reconnecting'].includes(v.status) ? v.status : (host ? 'waiting' : v.status), id: host ? code : v.id })));
+    peer.on('connection', attachConnection);
+    // 和連線伺服器的聯繫斷了（例如切換分頁、網路閃斷）：重新註冊同一個房號，已建立的對戰連線不受影響
+    peer.on('disconnected', () => { setTimeout(() => { if (peerRef.current === peer && !peer.destroyed) peer.reconnect(); }, 2000); });
+    peer.on('error', (error) => {
+      const type = error?.type;
+      if (host && type === 'unavailable-id') {
+        peer.destroy(); peerRef.current = null;
+        if (fixedCode && tries < 40) { setTimeout(() => openPeer(true, tries + 1, fixedCode), 3000); return; }
+        if (!fixedCode && tries < 6) { openPeer(true, tries + 1); return; }
+      }
+      if (!host && type === 'peer-unavailable' && roomRef.current?.opponentSeen) { scheduleReconnect(); return; }
+      if (['network', 'server-error', 'socket-error', 'socket-closed'].includes(type) && roomRef.current?.opponentSeen) return;
+      setOnline((v) => ({ ...v, status: 'error', error: type === 'peer-unavailable' ? '找不到這個房號，請確認後再試一次。' : '連線服務暫時無法使用。' }));
+    });
+    return peer;
+  };
+
+  const connectToRoom = () => {
+    const room = roomRef.current;
+    if (!room || room.role !== 'guest') return;
+    const peer = openPeer();
+    const connect = () => {
+      const conn = peer.connect(roomPeerId(room.room), { reliable: true, metadata: { player: room.me } });
+      attachConnection(conn);
+      // 12 秒內沒連上就放棄這次，稍後再試
+      setTimeout(() => { if (connRef.current === conn && !conn.open) { connRef.current = null; conn.close(); if (roomRef.current?.opponentSeen) scheduleReconnect(); } }, 12000);
+    };
+    if (peer.open) connect(); else peer.once('open', connect);
+  };
+
+  // 心跳：每 3 秒互相打招呼；20 秒沒有對方的消息就當作斷線（關掉分頁時瀏覽器不一定會通知對方）
+  useEffect(() => {
+    const timer = setInterval(() => {
+      const conn = connRef.current;
+      if (!conn?.open) return;
+      try { conn.send({ type: 'ping' }); } catch { /* 交給下方逾時處理 */ }
+      if (Date.now() - lastSeenRef.current > 20000) {
+        connRef.current = null; conn.close();
+        if (roomRef.current?.opponentSeen) scheduleReconnect();
+        else setOnline((v) => ({ ...v, status: 'disconnected', error: '對手已離線。' }));
+      }
+    }, 3000);
+    // 切回這個分頁時，若連線已斷就立刻重連，不必等下一次排程
+    const back = () => {
+      if (document.hidden || !roomRef.current?.opponentSeen || connRef.current?.open) return;
+      if (roomRef.current.role === 'guest') { clearRetry(); connectToRoom(); }
+    };
+    document.addEventListener('visibilitychange', back);
+    return () => { clearInterval(timer); document.removeEventListener('visibilitychange', back); };
+  }, []);
+
+  // 對戰開始後記下房號與身分，對手第一次連上就算「見過對手」，之後斷線一律自動重連
+  useEffect(() => {
+    if (online.status === 'connected' && roomRef.current) roomRef.current.opponentSeen = true;
+  }, [online.status]);
+
+  // 訪客也保存進行中的遊戲（含雙人連線的房號與對手進度），不小心關掉或重新整理後可以接著玩
+  useEffect(() => {
+    if (!s.user || (!s.user.guest && !s.onlineMode)) return;
+    if (!Object.keys(s.stages).length && !s.onlineMode) return;
+    writeSession({ state: { ...s, modals: [] }, room: roomRef.current ? { ...roomRef.current, attempts: 0 } : null, remoteStages: onlineRef.current.remoteStages });
+  }, [s, online.remoteStages]);
+
+  useEffect(() => {
+    if (!s.onlineMode || !connRef.current?.open) return;
+    connRef.current.send({ type: 'progress', value: progressFor(s, s.stage) });
   }, [s]);
   useEffect(() => () => peerRef.current?.destroy(), []);
 
@@ -168,21 +307,40 @@ export function GameProvider({ children }) {
         Object.assign(d, EMPTY, { user, screen: 'home' });
       }
     }),
-    logout: () => { connRef.current?.close(); peerRef.current?.destroy(); connRef.current = null; peerRef.current = null; setOnline({ status: 'idle', id: '', remote: null, remoteStages: {}, error: '' }); setS(EMPTY); },
-    hostOnline: () => { openPeer(true); },
-    joinOnline: (room) => {
-      const id = roomPeerId(room);
-      const peer = openPeer();
-      const connect = () => attachConnection(peer.connect(id, { reliable: true }));
-      if (peer.open) connect(); else peer.once('open', connect);
+    logout: () => { stopOnline(); clearSession(); setS(EMPTY); },
+    hostOnline: () => {
+      if (peerRef.current && !peerRef.current.destroyed) return;
+      roomRef.current = { role: 'host', room: '', me: playerId(), opponent: null };
+      openPeer(true);
     },
+    joinOnline: (room) => {
+      stopOnline();
+      roomRef.current = { role: 'guest', room: String(room).replace(/\D/g, ''), me: playerId(), opponent: null };
+      connectToRoom();
+    },
+    // 接著玩上次沒結束的遊戲；雙人對戰會用同一個房號自動重新連線
+    resumeSession: () => {
+      const saved = readSession();
+      if (!saved) return;
+      const state = saved.state;
+      Object.values(state.stages || {}).forEach((stage) => { upgradeQuestions(stage); if (!validNumberMap(stage.numberMap)) stage.numberMap = makeNumberMap(); });
+      setS({ ...state, modals: [] });
+      if (state.onlineMode && saved.room) {
+        stopOnline();
+        roomRef.current = { ...saved.room, attempts: 0, opponentSeen: true };
+        setOnline({ status: 'reconnecting', id: saved.room.role === 'host' ? saved.room.room : '', remote: saved.remoteStages?.[state.stage] || null, remoteStages: saved.remoteStages || {}, error: '' });
+        if (saved.room.role === 'host') openPeer(true, 0, saved.room.room); else connectToRoom();
+      }
+    },
+    discardSession: () => { clearSession(); setS((prev) => ({ ...prev })); },
+    leaveOnline: () => { stopOnline(); clearSession(); setS((prev) => ({ ...EMPTY, user: prev.user, screen: 'home' })); },
     startOnline: () => {
       if (!connRef.current?.open) return;
       const fullPreview = !!s.fullPreview;
       connRef.current.send({ type: 'start', fullPreview });
       beginOnlineMatch(fullPreview);
     },
-    newGame: (duel = false, difficulty = 'normal') => { connRef.current?.close(); peerRef.current?.destroy(); connRef.current = null; peerRef.current = null; setOnline({ status: 'idle', id: '', remote: null, remoteStages: {}, error: '' }); update((d) => {
+    newGame: (duel = false, difficulty = 'normal') => { stopOnline(); clearSession(); update((d) => {
       if (d.user && !d.user.guest) clearSave(d.user.account);
       Object.assign(d, { stage: d.fullPreview ? d.stage : 1, stages: {}, results: {}, modals: [], screen: 'prologue', params: {}, duelMode: duel, duelDifficulty: duel ? difficulty : null, onlineMode: false, contentVersion: CONTENT_VERSION });
     }); },
