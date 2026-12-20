@@ -33,6 +33,15 @@ const makePreviewStage = (stageNumber, full = false) => {
   return stage;
 };
 
+// 雙人連線房號：4 位數字。實際連線 ID 加上本遊戲專用的前綴，避免和其他網站的使用者撞號。
+const ROOM_PREFIX = 'mystery-english-lab-room-';
+const newRoomCode = () => String(Math.floor(Math.random() * 10000)).padStart(4, '0');
+const roomPeerId = (room) => {
+  const raw = String(room).trim();
+  const digits = raw.replace(/\D/g, '');
+  return digits.length === 4 ? ROOM_PREFIX + digits : raw.split('/').pop();
+};
+
 export function GameProvider({ children }) {
   const peerRef = useRef(null);
   const connRef = useRef(null);
@@ -85,6 +94,8 @@ export function GameProvider({ children }) {
     } : prev);
   };
   const attachConnection = (conn) => {
+    // 房間已經有對手時，拒絕其他人（例如輸錯房號）加入，避免打斷進行中的對戰
+    if (connRef.current?.open) { conn.on('open', () => conn.close()); return; }
     connRef.current?.close();
     connRef.current = conn;
     conn.on('open', () => { setOnline((v) => ({ ...v, status: 'connected', error: '' })); setS((prev) => ({ ...prev })); });
@@ -98,14 +109,19 @@ export function GameProvider({ children }) {
     conn.on('close', () => setOnline((v) => ({ ...v, status: 'disconnected', error: '對手已離線。' })));
     conn.on('error', () => setOnline((v) => ({ ...v, status: 'error', error: '雙人連線中斷，請重新建立房間。' })));
   };
-  const openPeer = () => {
+  // host 為 true 時建立房間：以 4 位數房號註冊；房號被占用就自動換一組
+  const openPeer = (host = false, tries = 0) => {
     if (peerRef.current && !peerRef.current.destroyed) return peerRef.current;
-    const peer = new Peer();
+    const code = host ? newRoomCode() : '';
+    const peer = host ? new Peer(roomPeerId(code)) : new Peer();
     peerRef.current = peer;
     setOnline({ status: 'connecting', id: '', remote: null, remoteStages: {}, error: '' });
-    peer.on('open', (id) => setOnline((v) => ({ ...v, status: v.status === 'connected' ? 'connected' : 'waiting', id })));
+    peer.on('open', () => setOnline((v) => ({ ...v, status: v.status === 'connected' ? 'connected' : (host ? 'waiting' : v.status), id: code })));
     peer.on('connection', attachConnection);
-    peer.on('error', (error) => setOnline((v) => ({ ...v, status: 'error', error: error?.type === 'peer-unavailable' ? '找不到房間，請確認代碼。' : '連線服務暫時無法使用。' })));
+    peer.on('error', (error) => {
+      if (host && error?.type === 'unavailable-id' && tries < 6) { peer.destroy(); peerRef.current = null; openPeer(true, tries + 1); return; }
+      setOnline((v) => ({ ...v, status: 'error', error: error?.type === 'peer-unavailable' ? '找不到這個房號，請確認後再試一次。' : '連線服務暫時無法使用。' }));
+    });
     return peer;
   };
   useEffect(() => {
@@ -153,9 +169,9 @@ export function GameProvider({ children }) {
       }
     }),
     logout: () => { connRef.current?.close(); peerRef.current?.destroy(); connRef.current = null; peerRef.current = null; setOnline({ status: 'idle', id: '', remote: null, remoteStages: {}, error: '' }); setS(EMPTY); },
-    hostOnline: () => { openPeer(); },
+    hostOnline: () => { openPeer(true); },
     joinOnline: (room) => {
-      const id = room.trim().split('/').pop();
+      const id = roomPeerId(room);
       const peer = openPeer();
       const connect = () => attachConnection(peer.connect(id, { reliable: true }));
       if (peer.open) connect(); else peer.once('open', connect);

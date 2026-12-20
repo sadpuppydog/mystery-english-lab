@@ -370,3 +370,8 @@ table.result .num { text-align: right; font-family: var(--serif); }
 .music-toggle:not(.off) .bars i { animation: eq .9s ease-in-out infinite alternate; }
 .music-toggle .bars i:nth-child(2) { animation-delay: -.3s; } .music-toggle .bars i:nth-child(3) { animation-delay: -.6s; }
 @keyframes eq { from { height: 3px; } to { height: 12px; } }
+
+/* 雙人連線房號 */
+.room-code { font: 900 46px/1.1 var(--en); letter-spacing: 14px; color: var(--ink); margin-top: 4px; }
+.room-input { width: 100%; height: 56px; padding: 0 14px; border: 1px solid var(--line); border-radius: 4px; margin-bottom: 10px; font: 800 28px/1 var(--en); letter-spacing: 12px; text-align: center; background: var(--card); }
+.room-input::placeholder { font: 500 16px/1 var(--sans); letter-spacing: 1px; }

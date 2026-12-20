@@ -1094,5 +1094,12 @@
   "苗栗元宵節的𪹚龍，以鞭炮炸龍，祈求平安與興旺。": "In Miaoli's Lantern Festival tradition, firecrackers are thrown at the dragon to pray for safety and prosperity.",
   "阿美族豐年祭時，族人手牽手圍成圓圈歌舞，感謝收成、凝聚部落。": "At the Amis harvest festival, people join hands in a circle to sing and dance, giving thanks for the harvest and bringing the community together.",
   "布農族射耳祭祈求狩獵豐收，也透過祭儀傳承狩獵知識與部落文化。": "The Bunun Ear-Shooting Festival prays for a successful hunt and passes on hunting knowledge and tribal culture.",
-  "飛魚季時，達悟族人划著拼板舟出海捕飛魚，延續蘭嶼的海洋文化。": "In flying fish season, the Tao paddle their plank boats out to sea to catch flying fish, carrying on the ocean culture of Orchid Island."
+  "飛魚季時，達悟族人划著拼板舟出海捕飛魚，延續蘭嶼的海洋文化。": "In flying fish season, the Tao paddle their plank boats out to sea to catch flying fish, carrying on the ocean culture of Orchid Island.",
+  "一人建立房間，把 4 位數房號告訴朋友；朋友加入後，按「開始雙人對戰」。雙方使用同一套題目，互相看得到進度，看不到對方的答案。": "One player creates a room and tells a friend the 4-digit room number. Once the friend joins, press \"Start Two-Player Match\". Both players get the same questions and can see each other's progress, but not each other's answers.",
+  "產生房號": "Create Room Number",
+  "你的房號（唸給朋友聽就可以）": "Your room number (just read it out to your friend)",
+  "複製房號": "Copy Room Number",
+  "房號": "Room number",
+  "輸入 4 位數房號": "Enter the 4-digit room number",
+  "找不到這個房號，請確認後再試一次。": "Room not found. Check the number and try again."
 }
