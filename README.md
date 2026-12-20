@@ -6,7 +6,7 @@
 
 線上版：[GitHub Pages](https://sadpuppydog.github.io/mystery-english-lab/)。本機可雙擊「啟動遊戲.cmd」，或先執行 `npm ci`，再執行 `npm run dev`。`npm run build` 會建立可部署的 `dist/`。
 
-可使用訪客模式（進度暫存在這台電腦，關掉頁面後可接著玩），或示範帳號 `s1120345` / `detective01`。帳號與單人進度存在瀏覽器的 localStorage。
+開始時只要輸入暱稱，不需要帳號密碼。進度暫存在這台電腦的瀏覽器（6 小時內有效），不小心關掉頁面後，回到首頁按「繼續剛才的遊戲」即可接著玩。老師展示用的全內容解鎖版：網址加上 `?preview=full&start=1`。
 登入後按「選擇遊戲模式」，選單人調查、雙人對電腦或雙人對真人；已有存檔時可在首頁直接繼續調查。
 
 ## 題目與規則

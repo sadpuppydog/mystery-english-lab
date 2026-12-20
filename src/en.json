@@ -1116,5 +1116,11 @@
   "對手暫時離線，自動重新連線中": "Opponent offline, reconnecting automatically",
   "雙人連線・房號 ": "Online match · Room ",
   "這個房間已經有兩個人了，請確認房號。": "This room already has two players. Please check the room number.",
-  "斷線時會自動重新連線；不小心關掉頁面的話，重新打開網站，在登入畫面按「繼續剛才的遊戲」即可回到同一場對戰。部分校園或公司網路可能阻擋瀏覽器直連。": "If the connection drops, the game reconnects automatically. If you close the page by accident, reopen the site and press \"Continue Where I Left Off\" on the login screen to return to the same match. Some school or company networks may block direct browser connections."
+  "斷線時會自動重新連線；不小心關掉頁面的話，重新打開網站，在登入畫面按「繼續剛才的遊戲」即可回到同一場對戰。部分校園或公司網路可能阻擋瀏覽器直連。": "If the connection drops, the game reconnects automatically. If you close the page by accident, reopen the site and press \"Continue Where I Left Off\" on the login screen to return to the same match. Some school or company networks may block direct browser connections.",
+  "偵探報到": "Detective Check-in",
+  "輸入暱稱就能開始調查，雙人連線時對手會看到這個名字。": "Enter a nickname to start investigating. Your opponent sees this name in online matches.",
+  "暱稱": "Nickname",
+  "例如：小偵探": "e.g. Little Detective",
+  "請輸入暱稱": "Please enter a nickname",
+  "暱稱最多 12 個字": "Nicknames can be up to 12 characters"
 }
