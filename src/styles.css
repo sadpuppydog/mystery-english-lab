@@ -290,3 +290,85 @@ table.result .num { text-align: right; font-family: var(--serif); }
 .scroll::-webkit-scrollbar-thumb { background: #c8b48b; border-radius: 4px; }
 
 .reveal-summary { position: absolute; inset: 140px 60px 120px; overflow-y: auto; padding: 24px 30px; }
+
+/* ---------- 節慶場景背景（題目格） ---------- */
+.fest-scene { position: absolute; inset: 0; overflow: hidden; background: #0a0807; }
+.scene-layer { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.scene-lab { transition: opacity 1.4s ease, filter 1.4s ease; }
+.fest-scene.is-revealed .scene-lab { opacity: 0; filter: blur(6px); }
+.scene-festival { animation: scene-light 1.8s ease-out both; }
+.fest-scene.is-early:not(.is-revealed) .scene-festival { animation: none; opacity: .5; filter: brightness(.45) saturate(.6) blur(1.5px); }
+.fest-scene.is-early .scene-festival { transition: opacity 1.4s, filter 1.4s; }
+@keyframes scene-light { 0% { opacity: 0; filter: brightness(.2) saturate(.3) blur(8px); } 60% { opacity: 1; } 100% { opacity: 1; filter: brightness(1) saturate(1) blur(0); } }
+.scene-fog { position: absolute; inset: -10%; pointer-events: none; opacity: .5;
+  background: radial-gradient(ellipse 40% 22% at 30% 80%, rgba(190,175,160,.16), transparent 70%), radial-gradient(ellipse 35% 18% at 75% 70%, rgba(190,175,160,.12), transparent 70%), radial-gradient(ellipse 30% 15% at 55% 30%, rgba(190,175,160,.07), transparent 70%);
+  animation: fog-drift 38s ease-in-out infinite alternate; }
+.fest-scene.is-revealed .scene-fog { opacity: .28; }
+.scene-grain { position: absolute; inset: 0; pointer-events: none; opacity: .07; mix-blend-mode: overlay;
+  background-image: repeating-radial-gradient(circle at 17% 32%, #fff 0 .6px, transparent .6px 3px), repeating-radial-gradient(circle at 71% 63%, #000 0 .7px, transparent .7px 4px); }
+.scene-vignette { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse 75% 70% at 62% 50%, transparent 45%, rgba(0,0,0,.72) 100%), linear-gradient(90deg, rgba(8,5,3,.55), transparent 58%); }
+@keyframes fog-drift { from { transform: translateX(-4%); } to { transform: translateX(4%); } }
+
+.sc-twinkle { animation: sc-twinkle 3s ease-in-out infinite; }
+@keyframes sc-twinkle { 50% { opacity: .1; } }
+.sc-sway { transform-box: fill-box; transform-origin: 50% 0; animation: sc-sway 4s ease-in-out infinite alternate; }
+@keyframes sc-sway { from { transform: rotate(-4deg); } to { transform: rotate(4deg); } }
+.sc-flicker { animation: sc-flicker 2.6s ease-in-out infinite; }
+@keyframes sc-flicker { 0%, 100% { opacity: 1; } 40% { opacity: .78; } 55% { opacity: .95; } 70% { opacity: .7; } }
+.sc-lamp { animation: sc-lamp 7s steps(1) infinite; }
+@keyframes sc-lamp { 0%, 100% { opacity: 1; } 62% { opacity: .35; } 63% { opacity: 1; } 66% { opacity: .5; } 67% { opacity: 1; } }
+.sc-rise { animation: sc-rise 30s linear infinite; }
+@keyframes sc-rise { 0% { transform: translate(0, 0); opacity: 0; } 6% { opacity: 1; } 80% { opacity: .9; } 100% { transform: translate(40px, -820px); opacity: 0; } }
+.sc-drift { animation: sc-drift 16s ease-in-out infinite alternate; }
+@keyframes sc-drift { from { transform: translate(-30px, 10px); } to { transform: translate(40px, -24px); } }
+.sc-spark { animation: sc-spark 1.6s ease-out infinite; }
+@keyframes sc-spark { 0% { opacity: 0; } 15% { opacity: 1; } 100% { opacity: 0; } }
+.sc-streak { animation: sc-spark 1.2s ease-out infinite; }
+.sc-burst { transform-box: fill-box; transform-origin: center; animation: sc-burst 4s ease-out infinite; }
+@keyframes sc-burst { 0% { transform: scale(.2); opacity: 0; } 8% { opacity: 1; } 55% { transform: scale(1); opacity: .9; } 100% { transform: scale(1.1); opacity: 0; } }
+.sc-rain { animation: sc-rain .7s linear infinite; }
+@keyframes sc-rain { from { transform: translate(0, -40px); } to { transform: translate(-12px, 0); } }
+.sc-wave { animation: sc-wave 6s ease-in-out infinite alternate; }
+@keyframes sc-wave { from { transform: translateX(-24px); } to { transform: translateX(24px); } }
+.sc-bob { animation: sc-bob 3.6s ease-in-out infinite; }
+@keyframes sc-bob { 50% { transform: translateY(5px) rotate(.6deg); } }
+.sc-flame { transform-box: fill-box; transform-origin: 50% 100%; animation: sc-flame 1s ease-in-out infinite alternate; }
+@keyframes sc-flame { from { transform: scale(1, 1); } to { transform: scale(.88, 1.12) skewX(3deg); } }
+.sc-steam { animation: sc-steam 3.4s ease-out infinite; }
+@keyframes sc-steam { 0% { transform: translateY(10px); opacity: 0; } 30% { opacity: 1; } 100% { transform: translateY(-30px); opacity: 0; } }
+.sc-snow { animation: sc-twinkle 4s ease-in-out infinite; }
+.sc-spin { transform-box: view-box; transform-origin: 0 0; animation: sc-spin 12s linear infinite; }
+@keyframes sc-spin { to { transform: rotate(360deg); } }
+.sc-leap { animation: sc-leap 4.5s ease-in-out infinite; }
+@keyframes sc-leap { 0%, 100% { transform: translate(0, 30px) rotate(10deg); opacity: 0; } 20% { opacity: 1; } 50% { transform: translate(60px, -40px) rotate(-8deg); } 80% { opacity: 1; } 95% { transform: translate(120px, 24px) rotate(14deg); opacity: 0; } }
+.sc-dragon { animation: sc-bob 2.4s ease-in-out infinite; }
+.sc-dance { animation: sc-dance 1.6s ease-in-out infinite alternate; }
+@keyframes sc-dance { from { transform: translateY(0); } to { transform: translateY(-4px); } }
+@media (prefers-reduced-motion: reduce) {
+  .fest-scene *, .scene-fog { animation: none !important; transition: none !important; }
+  .scene-festival { opacity: 1; filter: none; }
+}
+
+/* 題目格：作答區縮到左側，讓右側露出場景 */
+.screen.with-scene .q-panel { right: auto; width: 700px; bottom: auto; max-height: 612px; min-height: 420px; background: rgba(239,227,198,.97); }
+.screen.with-scene .q-top .title, .screen.with-scene .q-top { text-shadow: 0 2px 8px rgba(0,0,0,.8); }
+.screen.with-scene .fb { background: linear-gradient(90deg, rgba(10,6,3,.72) 0, rgba(10,6,3,.55) 700px, transparent 860px); justify-content: flex-start; padding-left: 28px; }
+.screen.with-scene .fb-card { width: 700px; }
+.scene-caption { position: absolute; right: 34px; top: 84px; width: 430px; padding: 16px 20px 18px; z-index: 41; color: #f6ead0;
+  background: linear-gradient(135deg, rgba(20,12,8,.82), rgba(40,22,14,.7)); border: 1px solid rgba(226,192,107,.55); border-radius: 4px; box-shadow: 0 12px 30px rgba(0,0,0,.5);
+  animation: caption-in 1s .9s ease-out both; }
+.scene-caption .kicker-line { font: 600 12px/1 var(--sans); letter-spacing: 3px; color: var(--gold2); margin-bottom: 8px; }
+.scene-caption .name { font-family: var(--serif); font-size: 26px; font-weight: 900; margin-bottom: 6px; }
+.scene-caption p { font-size: 14.5px; line-height: 1.7; color: #eadcc0; }
+.scene-caption .stamp { position: absolute; right: -10px; top: -18px; transform: rotate(8deg); border: 2px solid #c8483a; color: #e86a5a; padding: 3px 10px; font: 800 13px/1.3 var(--sans); letter-spacing: 2px; background: rgba(20,10,8,.6); }
+@keyframes caption-in { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+
+/* 背景音樂開關 */
+.music-toggle { position: fixed; z-index: 100; top: max(8px, env(safe-area-inset-top)); right: calc(max(8px, env(safe-area-inset-right)) + 86px);
+  border: 1px solid #a98d5c; border-radius: 999px; background: #302820; color: #fff4dc; padding: 5px 11px; font: 600 13px/1.35 system-ui, sans-serif; cursor: pointer; display: flex; align-items: center; gap: 6px; }
+.music-toggle.off { opacity: .7; }
+.music-toggle .bars { display: inline-flex; align-items: flex-end; gap: 2px; height: 12px; }
+.music-toggle .bars i { width: 2px; background: #e2c06b; height: 4px; }
+.music-toggle:not(.off) .bars i { animation: eq .9s ease-in-out infinite alternate; }
+.music-toggle .bars i:nth-child(2) { animation-delay: -.3s; } .music-toggle .bars i:nth-child(3) { animation-delay: -.6s; }
+@keyframes eq { from { height: 3px; } to { height: 12px; } }

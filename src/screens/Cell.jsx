@@ -1,8 +1,10 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useGame } from '../store.jsx';
 import { TOPICS } from '../data/topics.js';
 import { cellId, cellLabel, topicSet, cellQuestion, buildCellOrder, HINT_COST, hintUnlocked, SCORE } from '../game.js';
 import { Icon, Modal, Alert, Confirm } from '../components/ui.jsx';
+import SceneBackdrop, { sceneFor } from '../scenes/SceneBackdrop.jsx';
+import { playSting, setMood } from '../audio.js';
 
 // 文法推理：拖曳或點選卡片放進兩個空格
 function ReasonQuestion({ q, value, setValue, onWarn }) {
@@ -58,6 +60,14 @@ export function CellPlay() {
   const [fb, setFb] = useState(null); // {ok}
   const [pop, setPop] = useState(null);
   const unlocked = hintUnlocked(st, qkey);
+  const scene = sceneFor(topicId);
+
+  // 答題後：點亮節慶場景並換成該節慶的配樂
+  useEffect(() => {
+    if (!fb) { setMood('question'); return; }
+    playSting(fb.ok);
+    setMood(`festival:${scene?.flavor || 'lantern'}`);
+  }, [fb]);
 
   const submit = () => {
     if (q.kind === 'choice') {
@@ -87,7 +97,8 @@ export function CellPlay() {
   };
 
   return (
-    <div className="screen">
+    <div className="screen with-scene">
+      <SceneBackdrop topicId={topicId} revealed={!!fb} />
       <div className="q-top">
         <button className="btn btn-ghost-light btn-sm" onClick={() => setPop({ save: true })} disabled={!!fb}><Icon name="back" size={16} />返回盤面（保存進度）</button>
         <span className="title">{cellLabel(key)}｜{fb ? topic.zh : '一般題目格'}</span>
@@ -113,6 +124,15 @@ export function CellPlay() {
         </>}
         <div className="q-foot"><button className="btn btn-dark" style={{ width: 170 }} onClick={submit} disabled={!!fb}>送出答案</button></div>
       </div>
+
+      {fb && scene && (
+        <div className="scene-caption">
+          <span className="stamp">記憶浮現</span>
+          <div className="kicker-line">FESTIVAL MEMORY・節慶記憶</div>
+          <div className="name">{topic.zh}</div>
+          <p>{scene.caption}</p>
+        </div>
+      )}
 
       {fb && (
         <div className="fb">
