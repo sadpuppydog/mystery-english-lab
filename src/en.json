@@ -1122,5 +1122,9 @@
   "暱稱": "Nickname",
   "例如：小偵探": "e.g. Little Detective",
   "請輸入暱稱": "Please enter a nickname",
-  "暱稱最多 12 個字": "Nicknames can be up to 12 characters"
+  "暱稱最多 12 個字": "Nicknames can be up to 12 characters",
+  "歡迎回來，": "Welcome back, ",
+  "你上次的調查還沒結束。": "Your last investigation isn't finished yet.",
+  "會自動用同一個房號重新連上對手。": "You will reconnect to your opponent with the same room number.",
+  "重新開始": "Start Over"
 }

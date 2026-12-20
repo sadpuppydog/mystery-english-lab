@@ -380,5 +380,3 @@ table.result .num { text-align: right; font-family: var(--serif); }
 .online-note { display: flex; flex-direction: column; gap: 4px; padding: 9px 12px; margin-bottom: 10px; border: 1px solid var(--red); border-radius: 4px; background: var(--redbg2); color: #6a2a20; font-size: 13px; line-height: 1.5; }
 .online-note b { font-size: 14px; }
 .online-note .btn { align-self: flex-start; margin-top: 4px; }
-.resume-card { display: flex; align-items: center; gap: 8px; border: 2px solid var(--red); background: #fbeee4; border-radius: 6px; padding: 9px 12px; margin-bottom: 12px; }
-.resume-title { font-family: var(--serif); font-weight: 900; font-size: 16px; color: var(--red); }
