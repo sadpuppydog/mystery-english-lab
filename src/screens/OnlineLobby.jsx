@@ -23,9 +23,9 @@ export default function OnlineLobby() {
           <button className="btn btn-dark btn-block" disabled={room.length !== 4} onClick={() => A.joinOnline(room)}>加入房間</button>
         </div>
       </div>
-      <div className="card" style={{ padding: '12px 16px', marginTop: 16 }}>連線狀態：{online.status === 'connected' ? '已連上朋友，可以開始' : online.status === 'waiting' ? '等朋友加入中' : online.status === 'connecting' ? '連線中' : online.status === 'reconnecting' ? '對手暫時離線，自動重新連線中' : online.status === 'disconnected' ? '對手離線' : '尚未連線'}{online.error && `・${online.error}`}</div>
+      <div className="card" style={{ padding: '12px 16px', marginTop: 16 }}>連線狀態：{online.status === 'connected' ? '已連上朋友，可以開始' : online.status === 'waiting' ? '等朋友加入中' : online.status === 'connecting' ? '連線中' : online.status === 'reconnecting' ? '對手暫時離線，自動重新連線中' : online.status === 'error' ? '連線失敗' : online.status === 'disconnected' ? '對手離線' : '尚未連線'}{online.error && `・${online.error}`}</div>
       <div className="row gap12" style={{ justifyContent: 'flex-end', marginTop: 18 }}>
-        <button className="btn btn-line" onClick={() => A.go(s.fullPreview ? 'modeSelect' : 'home')}>{s.fullPreview ? '返回遊戲模式' : '返回首頁'}</button>
+        <button className="btn btn-line" onClick={A.exitOnlineLobby}>{s.fullPreview ? '返回遊戲模式' : '返回首頁'}</button>
         <button className="btn btn-red" disabled={online.status !== 'connected'} onClick={A.startOnline}>開始雙人對戰</button>
       </div>
       <p className="small muted" style={{ marginTop: 14 }}>斷線時會自動重新連線；不小心關掉頁面的話，重新打開網站，在登入畫面按「繼續剛才的遊戲」即可回到同一場對戰。部分校園或公司網路可能阻擋瀏覽器直連。</p>
