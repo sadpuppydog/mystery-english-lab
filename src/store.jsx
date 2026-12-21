@@ -180,7 +180,7 @@ export function GameProvider({ children }) {
       sendAllProgress(conn);
     });
     conn.on('data', (message) => {
-      if (!message || typeof message !== 'object') return;
+      if (connRef.current !== conn || !message || typeof message !== 'object') return;
       lastSeenRef.current = Date.now();
       if (message.type === 'full') { stopOnline(); setOnline((v) => ({ ...v, status: 'error', error: '這個房間已經有兩個人了，請確認房號。' })); return; }
       if (message.type === 'start') beginOnlineMatch(message.fullPreview === true);
@@ -206,16 +206,28 @@ export function GameProvider({ children }) {
     const peer = host ? new Peer(roomPeerId(code), peerOptions) : new Peer(peerOptions);
     peerRef.current = peer;
     if (host && roomRef.current) roomRef.current.room = code;
-    setOnline((v) => ({ ...v, status: v.status === 'reconnecting' ? 'reconnecting' : 'connecting', id: host ? code : v.id, error: '' }));
-    peer.on('open', () => setOnline((v) => ({ ...v, status: ['connected', 'reconnecting'].includes(v.status) ? v.status : (host ? 'waiting' : v.status), id: host ? code : v.id })));
+    setOnline((v) => ({ ...v, status: v.status === 'reconnecting' ? 'reconnecting' : 'connecting', id: '', error: '' }));
+    const registrationTimeout = setTimeout(() => {
+      if (peerRef.current !== peer || peer.open) return;
+      peerRef.current = null;
+      peer.destroy();
+      if (!host && roomRef.current?.opponentSeen) scheduleReconnect();
+      else setOnline((v) => ({ ...v, status: 'error', id: '', error: '連線服務沒有回應，請再試一次。' }));
+    }, 15000);
+    peer.on('open', () => {
+      clearTimeout(registrationTimeout);
+      if (peerRef.current !== peer) return;
+      setOnline((v) => ({ ...v, status: ['connected', 'reconnecting'].includes(v.status) ? v.status : (host ? 'waiting' : v.status), id: host ? code : '' }));
+    });
+    peer.on('close', () => clearTimeout(registrationTimeout));
     peer.on('connection', attachConnection);
-    // 和連線伺服器的聯繫斷了（例如切換分頁、網路閃斷）：重新註冊同一個房號，已建立的對戰連線不受影響
-    peer.on('disconnected', () => { setTimeout(() => { if (peerRef.current === peer && !peer.destroyed) peer.reconnect(); }, 2000); });
+    peer.on('disconnected', () => { setTimeout(() => { if (peerRef.current === peer && peer.disconnected && !peer.destroyed) peer.reconnect(); }, 2000); });
     peer.on('error', (error) => {
+      if (peerRef.current !== peer) return;
       const type = error?.type;
       if (host && type === 'unavailable-id') {
         peer.destroy(); peerRef.current = null;
-        if (fixedCode && tries < 40) { setTimeout(() => openPeer(true, tries + 1, fixedCode), 3000); return; }
+        if (fixedCode && tries < 40) { retryRef.current = setTimeout(() => { retryRef.current = null; openPeer(true, tries + 1, fixedCode); }, 3000); return; }
         if (!fixedCode && tries < 6) { openPeer(true, tries + 1); return; }
       }
       if (!host && type === 'peer-unavailable' && roomRef.current?.opponentSeen) { scheduleReconnect(); return; }
@@ -230,10 +242,17 @@ export function GameProvider({ children }) {
     if (!room || room.role !== 'guest') return;
     const peer = openPeer();
     const connect = () => {
+      if (peerRef.current !== peer || roomRef.current !== room) return;
       const conn = peer.connect(roomPeerId(room.room), { reliable: true, metadata: { player: room.me } });
       attachConnection(conn);
       // 12 秒內沒連上就放棄這次，稍後再試
-      setTimeout(() => { if (connRef.current === conn && !conn.open) { connRef.current = null; conn.close(); if (roomRef.current?.opponentSeen) scheduleReconnect(); } }, 12000);
+      setTimeout(() => {
+        if (connRef.current !== conn || conn.open) return;
+        connRef.current = null;
+        conn.close();
+        if (room.opponentSeen) scheduleReconnect();
+        else setOnline((v) => v.status === 'error' ? v : ({ ...v, status: 'error', error: '加入房間逾時，請確認房主仍在房內，再試一次。' }));
+      }, 12000);
     };
     if (peer.open) connect(); else peer.once('open', connect);
   };
@@ -309,10 +328,12 @@ export function GameProvider({ children }) {
     }),
     logout: () => { stopOnline(); clearSession(); setS(EMPTY); },
     hostOnline: () => {
-      if (peerRef.current && !peerRef.current.destroyed) return;
+      if (roomRef.current?.role === 'host' && ['connecting', 'waiting', 'connected', 'reconnecting'].includes(online.status)) return;
+      stopOnline();
       roomRef.current = { role: 'host', room: '', me: playerId(), opponent: null };
       openPeer(true);
     },
+    exitOnlineLobby: () => { stopOnline(); update((d) => { d.screen = d.fullPreview ? 'modeSelect' : 'home'; }); },
     joinOnline: (room) => {
       stopOnline();
       roomRef.current = { role: 'guest', room: String(room).replace(/\D/g, ''), me: playerId(), opponent: null };
